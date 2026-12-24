@@ -1,11 +1,12 @@
 const Course = require("../models/Course");
-const axios = require("axios");
 const mongoose = require("mongoose");
 const LessonProgress = require("../models/LessonProgress");
 const Enrollment = require("../models/Enrollment");
+const User = require("../models/User");
 const socketService = require('../services/socketService');
-
-const AI_AGENT_URL = process.env.AI_AGENT_URL
+const { extractTextFromDocUrl } = require("../services/docTextService");
+const { aiPost } = require("../services/aiAgentClient");
+const { ingestCourseForAI, cleanupCourseVectors } = require("../services/ragIngestionService");
 
 /**
  * * POST /api/courses
@@ -310,7 +311,10 @@ const listPublicCourses = async (req, res) => {
  */
 const getPublicCourseById = async (req, res) => {
   try {
-    const c = await Course.findById(req.params.id).lean();
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+    const c = await Course.findOne({ _id: req.params.id, visibility: "published" }).lean();
     if (!c) {
       return res.status(404).json({ message: "Course not found" });
     }
@@ -364,6 +368,7 @@ const deleteCourse = async (req, res) => {
     if (!isOwner && !isAdmin) return res.status(403).json({ message: "Forbidden" });
 
     await c.deleteOne();
+    cleanupCourseVectors([c._id]).catch(() => {});
     res.json({ message: "Deleted" });
   } catch (e) {
     console.error(e);
@@ -404,11 +409,28 @@ async function generateLessonSlides(req, res) {
 
     const lesson = section.lessons[lessonIdx];
 
-    // Ensure there is textual content available for the AI to summarize
-    if (!lesson.lessonText) {
+    // Build lesson text from existing slides, uploaded document URL, or request body
+    let lessonText = typeof req.body?.lessonText === "string" ? req.body.lessonText.trim() : "";
+    const docUrl = lesson.contentUrl || lesson.originalDocUrl;
+    if (!lessonText && docUrl) {
+      try {
+        lessonText = ((await extractTextFromDocUrl(docUrl)) || "").trim();
+      } catch (extractErr) {
+        return res.status(extractErr.statusCode || 400).json({
+          message: extractErr.message || "Failed to extract lesson document text.",
+        });
+      }
+    }
+    if (!lessonText && Array.isArray(lesson.aiSlides) && lesson.aiSlides.length > 0) {
+      lessonText = lesson.aiSlides
+        .map((s) => `${s.title || ""}\n${(s.bullets || []).join(". ")}\n${s.ttsText || ""}`)
+        .join("\n\n")
+        .trim();
+    }
+
+    if (!lessonText) {
       return res.status(400).json({
-        message:
-          "Lesson content is empty. Please upload or input lesson text first.",
+        message: "Lesson content is empty. Please upload a PDF/DOCX/TXT file or provide lesson text first.",
       });
     }
 
@@ -416,16 +438,12 @@ async function generateLessonSlides(req, res) {
     const payload = {
       lesson_id: `${courseId}:s${sectionIdx}:l${lessonIdx}`,
       lesson_title: lesson.title || course.title || "Untitled lesson",
-      lesson_text: lesson.lessonText,
+      lesson_text: lessonText,
       num_slides: numSlides || 8,
     };
 
-    // Forward the request to the AI agent
-    const resp = await axios.post(
-      `${AI_AGENT_URL}/generate-slides`,
-      payload,
-      { timeout: 60000 }    // Extended timeout for AI processing
-    );
+    // Forward the request to the AI agent via shared authenticated client
+    const resp = await aiPost("/generate-slides", payload, 60000);
 
     const slidesFromAgent = resp.data?.slides || [];
 
@@ -475,10 +493,10 @@ async function createLearningPath (req, res) {
     }));
 
     // Send the user goal and course inventory to the AI Agent
-    const aiResponse = await axios.post(`${AI_AGENT_URL}/generate-learning-path`, {
+    const aiResponse = await aiPost("/generate-learning-path", {
       user_goal: goal,
       available_courses: availableCourses
-    });
+    }, 30000);
 
     const { advice, recommended_courses } = aiResponse.data;
 
@@ -490,6 +508,10 @@ async function createLearningPath (req, res) {
         reason: rc.reason   // Include the AI's reasoning for why this course was picked
       };
     }).filter(item => item.id);
+
+    if (req.userId) {
+      User.findByIdAndUpdate(req.userId, { $inc: { aiInteractionCount: 1 } }).catch(() => {});
+    }
 
     res.json({ advice, path: resultCourses });
 
@@ -589,20 +611,25 @@ const reviewCourse = async (req, res) => {
     c.adminFeedback = note || "";
 
     // If approved for publication
+    let archivedIds = [];
     if (status === "published") {
       // Remove "(Draft Edit)" suffix from the title
       c.title = c.title.replace(/\s*\(Draft Edit\)/i, "").trim();
 
-      // Find the old version (same title/creator) and archive it automatically
-      await Course.updateMany(
-        { 
-          _id: { $ne: c._id }, 
-          createdBy: c.createdBy, 
-          title: c.title, 
-          visibility: "published" 
-        },
-        { $set: { visibility: "archived" } }
-      );
+      // Archive prior live version by parentId first (title match fallback for legacy clones)
+      const archiveFilter = c.parentId
+        ? { _id: c.parentId, visibility: "published" }
+        : { _id: { $ne: c._id }, createdBy: c.createdBy, title: c.title, visibility: "published" };
+
+      const oldVersions = await Course.find(archiveFilter).select("_id").lean();
+      archivedIds = oldVersions.map((doc) => doc._id);
+
+      if (archivedIds.length > 0) {
+        await Course.updateMany(
+          { _id: { $in: archivedIds } },
+          { $set: { visibility: "archived" } }
+        );
+      }
     }
 
     await c.save();
@@ -626,6 +653,18 @@ const reviewCourse = async (req, res) => {
     }
 
     res.json({ message: `Course ${status}` });
+
+    // Fire-and-forget eager RAG indexing + flashcard pre-generation after responding to admin
+    if (status === "published") {
+      setImmediate(() => {
+        if (archivedIds.length > 0) {
+          cleanupCourseVectors(archivedIds).catch(() => {});
+        }
+        ingestCourseForAI(c._id).catch((err) => {
+          console.error("[reviewCourse] Background RAG ingestion error:", err.message);
+        });
+      });
+    }
   } catch (e) {
     console.error(e);
     res.status(500).json({ message: "Server error" });
@@ -644,6 +683,7 @@ const archiveCourse = async (req, res) => {
         
     c.visibility = "archived";
     await c.save();
+    cleanupCourseVectors([c._id]).catch(() => {});
     res.json({ message: "Course archived successfully" });
   } catch (e) {
         res.status(500).json({ message: "Server error" });
@@ -668,7 +708,8 @@ const createDraftClone = async (req, res) => {
       ...restData,
       title: `${c.title} (Draft Edit)`,   // Mark it as an edit version
       visibility: "draft",
-      adminFeedback: ""
+      adminFeedback: "",
+      parentId: c.parentId || c._id,
     });
         
     res.status(201).json({ id: clonedCourse._id, message: "Draft clone created" });
@@ -765,9 +806,37 @@ const getMyEnrolledCourses = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/courses/admin/:id/reindex-rag
+ * Admin-only manual retry/backfill for eager RAG indexing & flashcards.
+ */
+const reindexCourseRag = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid course ID" });
+    }
+    const c = await Course.findById(req.params.id).select("_id title visibility").lean();
+    if (!c) return res.status(404).json({ message: "Course not found" });
+    if (c.visibility !== "published") {
+      return res.status(400).json({ message: "Only published courses can be indexed for AI." });
+    }
+
+    setImmediate(() => {
+      ingestCourseForAI(c._id).catch((err) => {
+        console.error("[reindexCourseRag] error:", err.message);
+      });
+    });
+
+    return res.json({ message: `AI indexing started for "${c.title}".` });
+  } catch (e) {
+    console.error("reindexCourseRag error:", e);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
 module.exports = {
   createCourse, getCourse, updateCourse, listCourses, listPublicCourses,
   getPublicCourseById, deleteCourse, generateLessonSlides, createLearningPath, markLessonProgress,
   getAdminCourses, reviewCourse, archiveCourse, createDraftClone, checkEnrollment,
-  enrollCourse, getMyEnrolledCourses, 
+  enrollCourse, getMyEnrolledCourses, reindexCourseRag,
 };

@@ -2,6 +2,7 @@ const express = require("express");
 const path = require('path');
 const textToSpeech = require('@google-cloud/text-to-speech');
 const { extractTextFromDocUrl } = require("../services/docTextService");
+const { auth } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -115,7 +116,7 @@ router.get("/extract", async (req, res) => {
  * Converts provided text into AI-generated speech audio using Google Cloud TTS.
  * Utilizes parallel processing for high-speed synthesis of large texts.
  */
-router.post("/synthesize", async (req, res) => {
+router.post("/synthesize", auth, async (req, res) => {
   try {
     const { text } = req.body;
     if (!text) {

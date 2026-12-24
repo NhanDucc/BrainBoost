@@ -29,7 +29,7 @@ const lessonChatSessionSchema = new mongoose.Schema(
     
     // Save full history
     history: {
-      type: [Object], // [{role: 'user', content: '...'}, ...]
+      type: [Object], // [{role: 'user' | 'assistant', content: '...'}, ...]
       default: []
     }
   },

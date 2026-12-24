@@ -18,6 +18,7 @@ const AiSlideSchema = new mongoose.Schema(
         },
         bullets: { type: [String], default: [] },
         ttsText: { type: String, default: "" },
+        imagePrompt: { type: String, default: "" },
     },
     { _id: false }
 );
@@ -46,6 +47,18 @@ const LessonSchema = new mongoose.Schema(
         aiSlides: { type: [AiSlideSchema], default: [] },
         useAiSlides: { type: Boolean, default: false },
         useOriginalDoc: { type: Boolean, default: true },
+        // Eager RAG indexing & pre-generated flashcards populated on admin approval
+        ragStatus: {
+            type: String,
+            enum: ["none", "processing", "ready", "failed"],
+            default: "none",
+        },
+        ragIndexedAt: { type: Date, default: null },
+        ragError: { type: String, default: "" },
+        aiFlashcards: {
+            type: [{ front: String, back: String }],
+            default: [],
+        },
     },
     { _id: false }
 );
@@ -135,6 +148,11 @@ const CourseSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             required: true,
+        },
+        parentId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Course",
+            default: null,
         },
     },
     { timestamps: true } // Automatically manages `createdAt` and `updatedAt` dates

@@ -20,12 +20,13 @@ const toCloudinary = (folder = 'Images_of_BB') => (req, res, next) => {
     return res.status(400).json({ message: 'No file uploaded' });
   }
 
+  const ownerPrefix = req.userId ? String(req.userId).slice(-8) : 'img';
   const options = {
     folder,
     resource_type: 'image',
-    use_filename: true,
-    unique_filename: false,
-    // overwrite: true, // bật nếu muốn ghi đè theo tên
+    public_id: `${ownerPrefix}_${Date.now()}`,
+    use_filename: false,
+    unique_filename: true,
   };
 
   const stream = cloudinary.uploader.upload_stream(options, (err, result) => {

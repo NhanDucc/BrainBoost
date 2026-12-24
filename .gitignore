@@ -41,3 +41,9 @@ backend/.env
 backend/google-tts-key.json
 ai-agent/.env
 brainboost-key.pem
+
+# ========================
+# Python cache
+# ========================
+__pycache__/
+*.py[cod]

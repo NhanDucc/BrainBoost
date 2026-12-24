@@ -59,45 +59,39 @@ const startCronJobs = () => {
     cron.schedule('0 8 * * *', async () => {
         console.log("Running Daily Study Reminder Check...");
         try {
-            // Fetch all users who have the 'student' role AND have opted-in for email notifications
-            const users = await User.find({ 
+            const users = await User.find({
                 role: 'student',
-                'preferences.notifyEmail': true 
-            }).select('_id email fullname');
+                'preferences.notifyEmail': true
+            }).select('_id email fullname lastReminderSentAt');
 
             const now = new Date();
 
             for (const user of users) {
-                // Find the timestamp of the last test this student completed
                 const lastTest = await TestResult.findOne({ student: user._id })
                     .sort({ completedAt: -1 })
                     .select('completedAt');
 
-                // Find the timestamp of the last lesson this student accessed
                 const lastLesson = await LessonProgress.findOne({ user: user._id })
                     .sort({ lastAccessed: -1 })
                     .select('lastAccessed');
 
-                // Establish a baseline: Default to the account creation date if no activity is found
-                let lastActiveDate = user._id.getTimestamp(); // Mặc định là ngày tạo tài khoản
-
-                // Compare test completion date vs baseline
-                if (lastTest && lastTest.completedAt) {
+                let lastActiveDate = user._id.getTimestamp();
+                if (lastTest && lastTest.completedAt && lastTest.completedAt > lastActiveDate) {
                     lastActiveDate = lastTest.completedAt;
                 }
-                
-                // Compare lesson access date vs the current most recent activity date
                 if (lastLesson && lastLesson.lastAccessed && lastLesson.lastAccessed > lastActiveDate) {
                     lastActiveDate = lastLesson.lastAccessed;
                 }
 
-                // Get the absolute difference in milliseconds, then convert to days
-                const diffTime = Math.abs(now - lastActiveDate);
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                // Skip if a reminder was already sent since the user's last activity
+                if (user.lastReminderSentAt && user.lastReminderSentAt >= lastActiveDate) {
+                    continue;
+                }
 
-                // Trigger the reminder email ONLY if the student has been inactive for exactly 3 days
-                if (diffDays === 3) {
+                const elapsedHours = (now.getTime() - new Date(lastActiveDate).getTime()) / (1000 * 60 * 60);
+                if (elapsedHours >= 72 && elapsedHours < 96) {
                     await sendReminderEmail(user.email, user.fullname);
+                    await User.updateOne({ _id: user._id }, { $set: { lastReminderSentAt: now } });
                 }
             }
         } catch (error) {

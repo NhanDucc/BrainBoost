@@ -6,6 +6,6 @@ router.get('/my-courses', auth, authorize('instructor', 'admin'), (req, res) => 
     res.json({ ok: true, who: req.userRole, msg: 'Instructor courses' });
 });
 
-router.post('/apply', instructorController.apply);
+router.post('/apply', auth, instructorController.apply);
 
 module.exports = router;

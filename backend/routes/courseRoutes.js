@@ -5,7 +5,7 @@ const {
   createCourse, getCourse, updateCourse, listCourses, listPublicCourses,
   getPublicCourseById, deleteCourse, generateLessonSlides, createLearningPath, markLessonProgress,
   getAdminCourses, reviewCourse, archiveCourse, createDraftClone, checkEnrollment,
-  enrollCourse, getMyEnrolledCourses, 
+  enrollCourse, getMyEnrolledCourses, reindexCourseRag,
 } = require("../controllers/courseController");
 const { uploadDoc, toCloudinaryDoc } = require("../middleware/uploadDoc");
 
@@ -50,14 +50,34 @@ router.post(
   generateLessonSlides
 );
 
+// Lightweight in-memory rate limit for public AI learning path advisor (10 req / 10 min per IP)
+const pathBuckets = new Map();
+const learningPathRateLimit = (req, res, next) => {
+  const key = req.ip || "unknown";
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const max = 10;
+  const entry = pathBuckets.get(key);
+  if (!entry || now > entry.resetAt) {
+    pathBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return next();
+  }
+  if (entry.count >= max) {
+    return res.status(429).json({ message: "Too many learning path requests. Please try again later." });
+  }
+  entry.count += 1;
+  return next();
+};
+
 // --- Public routes ---
 router.get("/public", listPublicCourses);
 router.get("/public/:id", getPublicCourseById);
-router.post('/learning-path', createLearningPath);
+router.post('/learning-path', learningPathRateLimit, createLearningPath);
 
 // --- Admin routes ---
 router.get("/admin/list", auth, authorize("admin"), getAdminCourses);
 router.patch("/admin/:id/review", auth, authorize("admin"), reviewCourse);
+router.post("/admin/:id/reindex-rag", auth, authorize("admin"), reindexCourseRag);
 
 // --- Private routes ---
 router.get("/enrolled", auth, getMyEnrolledCourses);

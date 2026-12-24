@@ -11,7 +11,12 @@ const testResultSchema = new mongoose.Schema({
         isCorrect: Boolean,
         score: Number, 
         aiFeedback: String,
-        aiSuggestion: String
+        aiSuggestion: String,
+        gradingStatus: {
+            type: String,
+            enum: ["none", "pending", "done", "failed"],
+            default: "none",
+        }
     }],
 
     totalScore: { type: Number, default: 0 },   

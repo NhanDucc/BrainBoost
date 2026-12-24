@@ -117,6 +117,11 @@ const TestSchema = new mongoose.Schema(
     createdBy: { 
       type: mongoose.Schema.Types.ObjectId, 
       ref: "User" 
+    },
+    parentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Test",
+      default: null,
     }
   },
   { timestamps: true }

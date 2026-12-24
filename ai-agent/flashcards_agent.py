@@ -15,7 +15,7 @@ if not API_KEY:
     # Fail fast if the API key is missing to prevent silent runtime errors
     raise RuntimeError("GEMINI_API_KEY is not set in environment for ai-agent")
 
-GENERATION_MODEL = os.getenv("GENERATION_MODEL")
+GENERATION_MODEL = os.getenv("GENERATION_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
 
 # Initialize the official Google GenAI client
 client = genai.Client(api_key=API_KEY)
@@ -115,6 +115,7 @@ def generate_flashcards_for_lesson(
     resp = client.models.generate_content(
         model=GENERATION_MODEL,
         contents=prompt,
+        config={"response_mime_type": "application/json"},
     )
 
     # Extract the text payload from the response object

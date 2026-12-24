@@ -1,13 +1,10 @@
-const axios = require("axios");
 const mongoose = require("mongoose");
 const Test = require("../models/Test");
 const TestResult = require("../models/TestResult");
 const User = require('../models/User');
-const Notification = require('../models/Notification');
 const { badgeEvents } = require('../services/badgeService');
 const socketService = require('../services/socketService');
-
-const AI_AGENT_URL = process.env.AI_AGENT_URL;
+const { aiPost } = require('../services/aiAgentClient');
 
 // ==== Utility & Helper Functions ====
 
@@ -389,9 +386,32 @@ const listPublicTests = async (req, res) => {
  */
 const getPublicTestById = async (req, res) => {
   try {
-    const doc = await Test.findById(req.params.id).lean();
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: "Test not found" });
+    }
+    const doc = await Test.findOne({ _id: req.params.id, visibility: "published" }).lean();
     if (!doc) return res.status(404).json({ message: "Test not found" });
-    res.json(doc);
+
+    // Never leak answer keys, rubrics, or explanations before submission
+    const sanitizedQuestions = (doc.questions || []).map((q, idx) => ({
+      _id: q._id || `q${idx + 1}`,
+      type: q.type,
+      stem: q.stem,
+      choices: q.type === "mcq" ? q.choices : undefined,
+      points: q.points ?? 1,
+    }));
+
+    res.json({
+      _id: doc._id,
+      title: doc.title,
+      grade: doc.grade,
+      subject: doc.subject,
+      tags: doc.tags || [],
+      description: doc.description || "",
+      numQuestions: doc.numQuestions ?? sanitizedQuestions.length,
+      questions: sanitizedQuestions,
+      updatedAt: doc.updatedAt,
+    });
   } catch (e) {
     console.error(e);
     res.status(500).json({ message: "Server error" });
@@ -405,18 +425,22 @@ const getPublicTestById = async (req, res) => {
  */
 const gradeEssay = async (req, res) => {
   try {
-    const { question, student_answer, model_answer } = req.body;
+    const { question, student_answer, model_answer, rubric } = req.body;
 
     if (!question || !student_answer) {
       return res.status(400).json({ message: "Missing info" });
     }
 
-    // Forward the request to the Python AI Agent
-    const aiRes = await axios.post(`${AI_AGENT_URL}/grade-essay`, {
+    const aiRes = await aiPost("/grade-essay", {
       question,
       student_answer,
-      model_answer: model_answer || ""
-    });
+      model_answer: model_answer || "",
+      rubric: rubric || "",
+    }, 30000);
+
+    if (req.userId) {
+      User.findByIdAndUpdate(req.userId, { $inc: { aiInteractionCount: 1 } }).catch(() => {});
+    }
 
     return res.json(aiRes.data);
 
@@ -433,11 +457,69 @@ const gradeEssay = async (req, res) => {
  */
 const submitTest = async (req, res) => {
   try {
-    const { testId, answers, resultSummary, timeSpent } = req.body;
-    // answers: Array of detailed answers sent from the frontend
-    // resultSummary: Contains overall score { correctCount, gradableTotal, percent }
+    const { testId, answers = [], timeSpent } = req.body || {};
+    if (!testId || !mongoose.Types.ObjectId.isValid(testId)) {
+      return res.status(400).json({ message: "Invalid testId" });
+    }
 
-    const testObjectId = new mongoose.Types.ObjectId(testId);
+    const testDoc = await Test.findOne({ _id: testId, visibility: "published" }).lean();
+    if (!testDoc) {
+      return res.status(404).json({ message: "Test not found" });
+    }
+
+    const testObjectId = testDoc._id;
+
+    // Map client-submitted answers by questionId ("q1", "q2", ...)
+    const answerMap = new Map();
+    if (Array.isArray(answers)) {
+      answers.forEach((a) => {
+        if (a && typeof a.questionId === "string") {
+          answerMap.set(a.questionId, a.studentAnswer);
+        }
+      });
+    }
+
+    // Authoritative server-side grading (never trust client-supplied scores)
+    let correctCount = 0;
+    let gradableTotal = 0;
+    const gradedAnswers = (testDoc.questions || []).map((q, i) => {
+      const questionId = `q${i + 1}`;
+      const studentAnswer = answerMap.has(questionId) ? answerMap.get(questionId) : null;
+
+      if (q.type === "essay") {
+        return {
+          questionId,
+          type: "essay",
+          studentAnswer: typeof studentAnswer === "string" ? studentAnswer : "",
+          isCorrect: null,
+          score: null,
+        };
+      }
+
+      gradableTotal += 1;
+      let isCorrect = false;
+      if (q.type === "mcq") {
+        isCorrect = Number.isInteger(q.correctIndex) && studentAnswer === q.correctIndex;
+      } else if (q.type === "boolean") {
+        const expectedIdx = q.correctBool ? 0 : 1;
+        isCorrect = typeof q.correctBool === "boolean" && studentAnswer === expectedIdx;
+      } else if (q.type === "short_answer") {
+        const studentText = (typeof studentAnswer === "string" ? studentAnswer : "").trim().toLowerCase();
+        const modelText = (q.modelAnswer || "").trim().toLowerCase();
+        isCorrect = studentText.length > 0 && studentText === modelText;
+      }
+
+      if (isCorrect) correctCount += 1;
+      return {
+        questionId,
+        type: q.type,
+        studentAnswer,
+        isCorrect,
+        score: isCorrect ? (q.points ?? 1) : 0,
+      };
+    });
+
+    const finalPercent = gradableTotal ? Math.round((correctCount / gradableTotal) * 100) : 0;
 
     // Fetch Top 10 Leaderboard BEFORE the new submission is saved
     const beforeLeaderboard = await TestResult.aggregate([
@@ -448,39 +530,35 @@ const submitTest = async (req, res) => {
       { $limit: 10 }
     ]);
 
-    // Create a dictionary to map user IDs to their old ranks
     const rankBefore = {};
     beforeLeaderboard.forEach((user, index) => {
         rankBefore[user._id.toString()] = index + 1;
     });
 
-    // Save the new test result to the database
+    const safeTimeSpent = Number.isFinite(Number(timeSpent)) && Number(timeSpent) >= 0
+      ? Math.round(Number(timeSpent))
+      : 0;
+
     const newResult = await TestResult.create({
       student: req.userId,
-      test: testId,
-      answers: answers,
-      totalScore: resultSummary.correctCount,
-      maxScore: resultSummary.gradableTotal,
-      finalPercent: resultSummary.percent,
-      timeSpent: timeSpent || 0
+      test: testObjectId,
+      answers: gradedAnswers,
+      totalScore: correctCount,
+      maxScore: gradableTotal,
+      finalPercent,
+      timeSpent: safeTimeSpent
     });
 
-    const testInfo = await Test.findById(testId).select('subject');
+    badgeEvents.emit('answers_batch_submitted', {
+      userId: req.userId,
+      subject: testDoc.subject,
+      answers: gradedAnswers
+    });
 
-    // Emit event for EACH answer to calculate "Accuracy Streak"
-    if (Array.isArray(answers)) {
-      badgeEvents.emit('answers_batch_submitted', {
-        userId: req.userId,
-        subject: testInfo.subject,
-        answers: answers
-      });
-    }
-
-    // Emit test completion event to check for "The Comeback Kid" badge
     badgeEvents.emit('test_completed', {
         userId: req.userId,
-        subject: testInfo.subject,
-        percent: resultSummary.percent
+        subject: testDoc.subject,
+        percent: finalPercent
     });
 
     // Fetch Top 10 Leaderboard AFTER the submission is saved
@@ -496,28 +574,23 @@ const submitTest = async (req, res) => {
     (async () => {
       try {
         const currentUserStr = req.userId.toString();
-        const testInfo = await Test.findById(testId).select('title');
         const currentUser = await User.findById(req.userId).select('fullname');
         const afterIds = afterLeaderboard.map(u => u._id.toString());
 
-        // Check for users in the new Top 10 who dropped in rank
         for (let i = 0; i < afterLeaderboard.length; i++) {
           const userIdStr = afterLeaderboard[i]._id.toString();
           const newRank = i + 1;
           const oldRank = rankBefore[userIdStr];
 
-          // Had a previous rank + New rank is lower (higher number) + Not sending to self
           if (oldRank && newRank > oldRank && userIdStr !== currentUserStr) {
             const userDoc = await User.findById(userIdStr);
-            
-            // Allow notification to be sent unless user explicitly opted out
-            const wantsNotif = userDoc?.preferences?.notifyLeaderboard !== false; 
-            
+            const wantsNotif = userDoc?.preferences?.notifyLeaderboard !== false;
+
             if (userDoc && wantsNotif) {
               await socketService.sendNotification({
                 userId: userDoc._id,
                 title: 'Leaderboard Rank Dropped',
-                message: `${currentUser.fullname} just beat your score on "${testInfo.title}"! You dropped to Rank #${newRank}.`,
+                message: `${currentUser?.fullname || 'A student'} just beat your score on "${testDoc.title}"! You dropped to Rank #${newRank}.`,
                 type: 'leaderboard',
                 link: `/tests/${testId}`
               });
@@ -525,18 +598,16 @@ const submitTest = async (req, res) => {
           }
         }
 
-        // Check for users who were pushed completely out of the Top 10
         for (const oldUserId in rankBefore) {
           if (!afterIds.includes(oldUserId) && oldUserId !== currentUserStr) {
             const userDoc = await User.findById(oldUserId);
-            
             const wantsNotif = userDoc?.preferences?.notifyLeaderboard !== false;
 
             if (userDoc && wantsNotif) {
               await socketService.sendNotification({
                 userId: userDoc._id,
                 title: 'Leaderboard Alert',
-                message: `${currentUser.fullname} pushed you out of the Top 10 on "${testInfo.title}". Try again to reclaim your spot!`,
+                message: `${currentUser?.fullname || 'A student'} pushed you out of the Top 10 on "${testDoc.title}". Try again to reclaim your spot!`,
                 type: 'leaderboard',
                 link: `/tests/${testId}`
               });
@@ -563,31 +634,41 @@ const submitTest = async (req, res) => {
 const updateEssayGrade = async (req, res) => {
   try {
     const { resultId, questionIdx, aiData } = req.body;
-    // aiData: { score, feedback, suggestion }
+    if (!resultId || !mongoose.Types.ObjectId.isValid(resultId)) {
+      return res.status(400).json({ message: "Invalid resultId" });
+    }
 
-    const result = await TestResult.findById(resultId);
+    const result = await TestResult.findById(resultId).populate('test', 'subject');
     if (!result) return res.status(404).json({ message: "Result not found" });
-    
-    // Locate the specific answer inside the answers array using the 1-based index
-    const targetAnswer = result.answers[questionIdx - 1];
 
+    // Ownership check: only the result owner or an admin may update grades
+    if (String(result.student) !== String(req.userId) && req.userRole !== "admin") {
+      return res.status(403).json({ message: "Forbidden: You cannot modify this result." });
+    }
+
+    const targetAnswer = result.answers[questionIdx - 1];
     if (targetAnswer) {
-      // Apply AI feedback to the document
-      targetAnswer.score = aiData.score;
-      targetAnswer.aiFeedback = aiData.feedback;
-      targetAnswer.aiSuggestion = aiData.suggestion;
-      
-      // Notify mongoose that a sub-document array has been modified to ensure changes are saved
-      result.markModified('answers'); 
+      const clampedScore = Math.max(0, Math.min(10, Number(aiData?.score) || 0));
+      targetAnswer.score = clampedScore;
+      targetAnswer.isCorrect = clampedScore >= 5;
+      targetAnswer.aiFeedback = aiData?.feedback || "";
+      targetAnswer.aiSuggestion = aiData?.suggestion || "";
+
+      result.markModified('answers');
       await result.save();
 
-      // Send an in-app notification to the student about the newly graded essay
+      badgeEvents.emit('essay_graded', {
+        userId: result.student,
+        subject: result.test?.subject,
+        score: clampedScore,
+      });
+
       const student = await User.findById(result.student);
       if (student && student.preferences?.notifyAIGrading) {
-        await Notification.create({
-          user: student._id,
+        await socketService.sendNotification({
+          userId: student._id,
           title: 'AI Grading Completed',
-          message: `Your essay for Question ${questionIdx} has been successfully graded. Score: ${aiData.score}/10.`,
+          message: `Your essay for Question ${questionIdx} has been successfully graded. Score: ${clampedScore}/10.`,
           type: 'ai_grading',
           link: `/results/${result._id}`
         });
@@ -700,53 +781,96 @@ const getTestResultById = async (req, res) => {
  * Allows the user to leave the page while the AI microservice processes the essay.
  */
 const triggerAIGrading = async (req, res) => {
-  const { resultId, questionIdx } = req.body;
+  const { resultId, questionIdx } = req.body || {};
+  if (!resultId || !mongoose.Types.ObjectId.isValid(resultId)) {
+    return res.status(400).json({ message: "Invalid resultId" });
+  }
 
-  // Respond immediately so the frontend UI doesn't block/hang
+  let result;
+  try {
+    result = await TestResult.findById(resultId).populate('test');
+    if (!result) return res.status(404).json({ message: "Result not found" });
+
+    // Ownership check BEFORE scheduling background AI grading
+    if (String(result.student) !== String(req.userId) && req.userRole !== "admin") {
+      return res.status(403).json({ message: "Forbidden: You cannot grade this result." });
+    }
+  } catch (err) {
+    console.error("triggerAIGrading lookup error:", err);
+    return res.status(500).json({ message: "Server error" });
+  }
+
   res.json({ message: "AI grading started in the background." });
 
-  // Execute the AI call in a detached asynchronous block
   (async () => {
     try {
-      const result = await TestResult.findById(resultId).populate('test');
-      if (!result) return;
-
-      const qIndex = parseInt(questionIdx) - 1;
+      const qIndex = parseInt(questionIdx, 10) - 1;
       const targetAnswer = result.answers[qIndex];
-      const originalQuestion = result.test.questions[qIndex];
+      const originalQuestion = result.test?.questions?.[qIndex];
 
       if (!targetAnswer || !originalQuestion) return;
 
-      // Send payload to Python AI Agent
-      const aiRes = await axios.post(`${AI_AGENT_URL}/grade-essay`, {
+      // Record pending state before invoking AI agent
+      targetAnswer.gradingStatus = "pending";
+      result.markModified("answers");
+      await result.save();
+
+      const aiRes = await aiPost("/grade-essay", {
         question: originalQuestion.stem,
         student_answer: targetAnswer.studentAnswer || "",
-        model_answer: originalQuestion.modelAnswer || ""
-      });
+        model_answer: originalQuestion.modelAnswer || "",
+        rubric: originalQuestion.rubric || "",
+      }, 30000);
 
-      const aiData = aiRes.data; // Expected: { score, feedback, suggestion }
+      const aiData = aiRes.data || {};
+      const clampedScore = Math.max(0, Math.min(10, Number(aiData.score) || 0));
 
-      // Save the AI feedback into the database
-      targetAnswer.score = aiData.score;
-      targetAnswer.aiFeedback = aiData.feedback;
-      targetAnswer.aiSuggestion = aiData.suggestion;
-            
+      targetAnswer.score = clampedScore;
+      targetAnswer.isCorrect = clampedScore >= 5;
+      targetAnswer.aiFeedback = aiData.feedback || "";
+      targetAnswer.aiSuggestion = aiData.suggestion || "";
+      targetAnswer.gradingStatus = "done";
+
       result.markModified('answers');
       await result.save();
 
-      // Dispatch an in-app notification when the background job completes
+      User.findByIdAndUpdate(result.student, { $inc: { aiInteractionCount: 1 } }).catch(() => {});
+
+      badgeEvents.emit('essay_graded', {
+        userId: result.student,
+        subject: result.test?.subject,
+        score: clampedScore,
+      });
+
       const student = await User.findById(result.student);
       if (student && student.preferences?.notifyAIGrading) {
-        await Notification.create({
-          user: student._id,
+        await socketService.sendNotification({
+          userId: student._id,
           title: 'AI Grading Completed',
-          message: `Your essay for Question ${questionIdx} in "${result.test.title}" has been graded. Score: ${aiData.score}/10.`,
+          message: `Your essay for Question ${questionIdx} in "${result.test.title}" has been graded. Score: ${clampedScore}/10.`,
           type: 'ai_grading',
-          link: `/results/${result._id}` 
+          link: `/results/${result._id}`
         });
       }
     } catch (err) {
       console.error("Background AI Grading Failed:", err.message);
+      try {
+        const qIndex = parseInt(questionIdx, 10) - 1;
+        if (result?.answers?.[qIndex]) {
+          result.answers[qIndex].gradingStatus = "failed";
+          result.markModified("answers");
+          await result.save();
+          await socketService.sendNotification({
+            userId: result.student,
+            title: "AI Grading Failed",
+            message: `Could not grade Question ${questionIdx} in "${result.test?.title || 'your test'}". Please retry.`,
+            type: "ai_grading",
+            link: `/results/${result._id}`,
+          });
+        }
+      } catch (saveErr) {
+        console.error("Failed to record gradingStatus=failed:", saveErr.message);
+      }
     }
   })();
 };
@@ -798,16 +922,12 @@ const reviewTest = async (req, res) => {
       // Cleans the "(Draft Edit)" tag from the title
       t.title = t.title.replace(/\s*\(Draft Edit\)/i, "").trim();
             
-      // Automatically archives the old version to avoid duplicate entries in the library
-      await Test.updateMany(
-        {
-          _id: { $ne: t._id }, 
-          createdBy: t.createdBy, 
-          title: t.title, 
-          visibility: "published" 
-        },
-        { $set: { visibility: "archived" } }
-      );
+      // Archive prior live version by parentId first (title match fallback for legacy clones)
+      const archiveFilter = t.parentId
+        ? { _id: t.parentId, visibility: "published" }
+        : { _id: { $ne: t._id }, createdBy: t.createdBy, title: t.title, visibility: "published" };
+
+      await Test.updateMany(archiveFilter, { $set: { visibility: "archived" } });
     }
 
     await t.save();
@@ -869,7 +989,8 @@ const createDraftClone = async (req, res) => {
       ...restData,
       title: `${t.title} (Draft Edit)`,
       visibility: "draft",
-      adminFeedback: ""
+      adminFeedback: "",
+      parentId: t.parentId || t._id,
     });
         
     res.status(201).json({ id: clonedTest._id, message: "Draft clone created" });

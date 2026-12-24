@@ -1,6 +1,5 @@
 const router = require('express').Router();
 const { auth, authorize } = require('../middleware/auth');
-const adminInstructor = require('../controllers/adminInstructorController');
 const adminController = require('../controllers/adminController');
 
 // ==== Admin Dashboard Routes ====
@@ -10,14 +9,7 @@ router.get('/stats', auth, authorize('admin'), adminController.getDashboardStats
 // Transmit a system-wide real-time broadcast notification
 router.post('/broadcast', auth, authorize('admin'), adminController.sendSystemBroadcast);
 
-// ==== Instructor Application Routes ====
-
-// Retrieve a list of users applying to become instructors (can filter by status: pending, approved, rejected)
-router.get('/instructors/applications', auth, authorize('admin'), adminInstructor.list);
-// Approve an instructor application (Upgrades the user's role to 'instructor' and sends an email)
-router.post('/instructors/applications/:id/approve', auth, authorize('admin'), adminInstructor.approve);
-// Reject an instructor application (Updates status and sends a notification email)
-router.post('/instructors/applications/:id/reject',  auth, authorize('admin'), adminInstructor.reject);
+// Instructor application routes are mounted canonically via adminInstructorRoutes at /api/admin/instructors
 
 // ==== User Management Routes ====
 

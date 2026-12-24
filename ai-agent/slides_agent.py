@@ -13,7 +13,7 @@ API_KEY = os.getenv("GEMINI_API_KEY")
 if not API_KEY:
     raise RuntimeError("GEMINI_API_KEY is not set in environment for ai-agent")
 
-GENERATION_MODEL = os.getenv("GENERATION_MODEL")
+GENERATION_MODEL = os.getenv("GENERATION_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
 
 client = genai.Client(api_key=API_KEY)
 
@@ -163,6 +163,7 @@ def generate_slides_for_lesson(
     resp = client.models.generate_content(
         model=GENERATION_MODEL,
         contents=prompt,
+        config={"response_mime_type": "application/json"},
     )
 
     raw = (getattr(resp, "text", "") or "").strip()

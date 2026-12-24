@@ -1,41 +1,86 @@
 const socketIo = require('socket.io');
+const jwt = require('jsonwebtoken');
 const Notification = require('../models/Notification');
+
+function parseCookieHeader(cookieHeader = '') {
+    const cookies = {};
+    cookieHeader.split(';').forEach((part) => {
+        const idx = part.indexOf('=');
+        if (idx === -1) return;
+        const key = part.slice(0, idx).trim();
+        const val = part.slice(idx + 1).trim();
+        if (key) cookies[key] = decodeURIComponent(val);
+    });
+    return cookies;
+}
+
+function getAllowedOrigins() {
+    return [
+        process.env.FRONTEND_URL,
+        'http://localhost:3001',
+        'http://127.0.0.1:3001',
+        'http://98.94.47.135',
+        'http://98.94.47.135:3001',
+    ].filter(Boolean);
+}
 
 class SocketService {
     constructor() {
         this.io = null;
-        // Use a Map to associate a userId with a Set of socketIds
-        this.userSockets = new Map(); 
+        this.userSockets = new Map();
     }
 
     init(server) {
-        // Initialize Socket.IO with CORS settings matching Express
+        const allowedOrigins = getAllowedOrigins();
+
         this.io = socketIo(server, {
             cors: {
-                origin: 'http://localhost:3001',
+                origin: (origin, callback) => {
+                    if (!origin || allowedOrigins.includes(origin)) {
+                        return callback(null, true);
+                    }
+                    return callback(new Error('Not allowed by CORS'));
+                },
+                methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+                credentials: true,
+            },
+        });
 
-                // origin: 'http://brainboost.duckdns.org:80',
-                methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-                credentials: true
+        // Authenticate every Socket.IO connection via the HTTP-only access_token cookie
+        this.io.use((socket, next) => {
+            try {
+                const cookies = parseCookieHeader(socket.handshake.headers.cookie || '');
+                const authHeader = socket.handshake.headers.authorization || '';
+                const token =
+                    cookies.access_token ||
+                    (authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null);
+
+                if (!token) {
+                    return next(new Error('Unauthorized: missing token'));
+                }
+
+                const payload = jwt.verify(token, process.env.JWT_SECRET);
+                socket.userId = String(payload.userId);
+                socket.userRole = payload.role;
+                return next();
+            } catch {
+                return next(new Error('Unauthorized: invalid or expired token'));
             }
         });
 
         this.io.on('connection', (socket) => {
-            // Extract userId from the connection query
-            const userId = socket.handshake.query.userId;
+            const userId = socket.userId;
 
-            if (userId && userId !== 'undefined') {
+            if (userId) {
                 if (!this.userSockets.has(userId)) {
                     this.userSockets.set(userId, new Set());
                 }
                 this.userSockets.get(userId).add(socket.id);
             }
 
-            // Handle tab closure or network disconnection
             socket.on('disconnect', () => {
                 if (userId && this.userSockets.has(userId)) {
                     this.userSockets.get(userId).delete(socket.id);
-                    // Clean up the Map entry if the user has closed all tabs to save memory
                     if (this.userSockets.get(userId).size === 0) {
                         this.userSockets.delete(userId);
                     }
@@ -44,114 +89,82 @@ class SocketService {
         });
     }
 
-    /**
-     * Utility function to emit a real-time event to a specific user across all their active tabs.
-     * @param {String} userId - The ID of the recipient user.
-     * @param {String} eventName - The name of the event (e.g., 'new_notification').
-     * @param {Object} data - The payload data to send.
-     */
     sendToUser(userId, eventName, data) {
         if (this.io && this.userSockets.has(userId.toString())) {
             const socketIds = this.userSockets.get(userId.toString());
-            // Broadcast the event to all tabs opened by this user
-            socketIds.forEach(socketId => {
+            socketIds.forEach((socketId) => {
                 this.io.to(socketId).emit(eventName, data);
             });
         }
     }
 
-    /**
-     * Dual-action function: Saves the notification to the database and emits it via Socket.IO.
-     */
     async sendNotification({ userId, title, message, type = 'system', link = '' }) {
         try {
-            // Save notification to the database
             const newNotif = await Notification.create({
                 user: userId,
                 title,
                 message,
                 type,
                 link,
-                isRead: false
+                isRead: false,
             });
 
-            const targetId = userId.toString();
-
-            // Emit signal via Socket (if the user has an active connection)
-            if (this.io && this.userSockets.has(targetId)) {
-                const socketIds = this.userSockets.get(targetId);
-                socketIds.forEach(socketId => {
-                    this.io.to(socketId).emit('new_notification', newNotif); 
-                });
-            }
-
+            this.sendToUser(userId, 'new_notification', newNotif);
             return newNotif;
         } catch (error) {
             console.error('[SocketService] Error creating notification:', error);
         }
     }
 
-    /**
-     * Dispatches a notification to all users with Admin privileges.
-     */
     async notifyAdmins({ title, message, type = 'system', link = '' }) {
         try {
-            // Require locally to prevent circular dependency issues
-            const User = require('../models/User'); 
-            
-            // Find all users with the 'admin' role
+            const User = require('../models/User');
             const admins = await User.find({ role: 'admin' }).select('_id');
-            
-            // Map through admins and execute the send mechanism concurrently
-            const notifications = admins.map(admin => 
-                this.sendNotification({
-                    userId: admin._id,
-                    title,
-                    message,
-                    type,
-                    link
-                })
+
+            await Promise.all(
+                admins.map((admin) =>
+                    this.sendNotification({
+                        userId: admin._id,
+                        title,
+                        message,
+                        type,
+                        link,
+                    })
+                )
             );
-            
-            await Promise.all(notifications);
         } catch (error) {
             console.error('[SocketService] Error notifying admins:', error);
         }
     }
 
-    /**
-     * System Broadcast: Sends a notification to every single user in the system.
-     */
     async broadcastNotification({ title, message, type = 'system', link = '' }) {
         try {
             const User = require('../models/User');
-            
-            // Fetch all user IDs (For massive systems, a message queue is preferred, but insertMany is optimal here)
             const users = await User.find({}).select('_id');
-            const notifications = users.map(u => ({
-                user: u._id, title, message, type, link, isRead: false
+            if (!users.length) return;
+
+            const docs = users.map((u) => ({
+                user: u._id,
+                title,
+                message,
+                type,
+                link,
+                isRead: false,
             }));
 
-            // Bulk Insert: Save to DB in one operation for performance efficiency
-            await Notification.insertMany(notifications);
-
-            // io.emit pushes the event to ALL connected clients without needing a loop
-            const targetNotif = { title, message, type, link, createdAt: new Date(), isRead: false };
-            if (this.io) {
-                this.io.emit('new_notification', targetNotif);
-            }
+            // Persist first so emitted notifications include their real MongoDB _id
+            const inserted = await Notification.insertMany(docs);
+            inserted.forEach((notif) => {
+                this.sendToUser(notif.user, 'new_notification', notif);
+            });
         } catch (error) {
             console.error('[SocketService] Error broadcasting notification:', error);
         }
     }
 
-    /**
-     * Read Status Sync: Notifies all active tabs of a user that a notification was read.
-     */
     syncReadStatus(userId, notifId) {
         this.sendToUser(userId, 'sync_read_status', { notifId });
     }
 }
 
-// Export as a Singleton to ensure one shared instance across all controllers
 module.exports = new SocketService();

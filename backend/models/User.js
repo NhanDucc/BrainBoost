@@ -181,6 +181,7 @@ const userSchema = new mongoose.Schema({
     },
 
     aiInteractionCount: { type: Number, default: 0 },
+    lastReminderSentAt: { type: Date, default: null },
 
     // ==== System Settings & Preferences ====
 
@@ -196,8 +197,5 @@ const userSchema = new mongoose.Schema({
 
 // Schema Options
 { timestamps: true });  // Automatically manages 'createdAt' and 'updatedAt' fields
-
-// Create an explicit index on the email field for faster lookups during login
-userSchema.index({ email: 1 }, { unique: true });
 
 module.exports = mongoose.model('User', userSchema);

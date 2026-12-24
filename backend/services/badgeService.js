@@ -113,57 +113,82 @@ badgeEvents.on('answers_batch_submitted', async ({ userId, subject, answers }) =
     const user = await User.findById(userId);
     if (!user) return;
 
-    // Mảng tạm để chứa các huy chương đạt được trong lần nộp bài này
     const earnedNewBadges = [];
 
     answers.forEach(ans => {
-        // Đồng bộ tên loại câu hỏi với schema trong User.js (vd: boolean -> tf)
-        const schemaType = ans.type === 'boolean' ? 'tf' : ans.type;
-        const isCorrect = ans.isCorrect || ans.score > 0;
+        // Essays are graded asynchronously by AI — never reset essay streak on submission
+        if (ans.type === 'essay') return;
 
-        // Đảm bảo môn học và loại câu hỏi có tồn tại trong DB của user
+        const schemaType = ans.type === 'boolean' ? 'tf' : ans.type;
+        const isCorrect = ans.isCorrect === true;
+
         if (subject && schemaType && user.streaks[subject] && user.streaks[subject][schemaType]) {
             if (isCorrect) {
-                // 1. Cộng dồn câu đúng
                 user.streaks[subject][schemaType].current += 1;
                 const currentStreak = user.streaks[subject][schemaType].current;
-                
-                // Cập nhật kỷ lục
+
                 if (currentStreak > user.streaks[subject][schemaType].highest) {
                     user.streaks[subject][schemaType].highest = currentStreak;
                 }
 
-                // 2. KIỂM TRA MỐC HUY CHƯƠNG ĐỘNG
-                // Dùng === để chỉ cấp huy chương 1 lần duy nhất ngay khi VỪA CHẠM MỐC
                 const hitMilestone = MILESTONES.find(m => m.count === currentStreak);
-                
                 if (hitMilestone) {
                     const subjName = SUBJECT_MAP[subject] || subject;
                     const typeName = TYPE_MAP[schemaType] || schemaType;
-                    
-                    // Ghép tên theo đúng format: "Tên môn học + Loại câu hỏi + Cấp bậc"
-                    const badgeName = `${subjName} ${typeName} ${hitMilestone.level}`;
-                    
                     earnedNewBadges.push({
-                        name: badgeName,
+                        name: `${subjName} ${typeName} ${hitMilestone.level}`,
                         desc: `Outstanding! You've reached a streak of ${currentStreak} correct answers in ${subjName} ${typeName}.`
                     });
                 }
             } else {
-                // Trả về 0 nếu làm sai
-                user.streaks[subject][schemaType].current = 0; 
+                user.streaks[subject][schemaType].current = 0;
             }
         }
     });
 
-    // 3. LƯU DỮ LIỆU ĐIỂM SỐ TRƯỚC
-    user.markModified('streaks'); 
+    user.markModified('streaks');
     await user.save();
 
-    // 4. CẤP HUY CHƯƠNG & BẮN THÔNG BÁO TỪNG CÁI MỘT
-    // Vòng lặp này giúp xử lý việc nếu user đạt nhiều huy chương cùng lúc ở các môn/loại câu khác nhau
     for (const badge of earnedNewBadges) {
         await awardBadge(userId, badge.name, badge.desc);
+    }
+});
+
+/**
+ * Event: Fired after an essay answer is graded by AI.
+ * Payload: { userId, subject, score }
+ */
+badgeEvents.on('essay_graded', async ({ userId, subject, score }) => {
+    if (!subject || !userId) return;
+    const user = await User.findById(userId);
+    if (!user || !user.streaks?.[subject]?.essay) return;
+
+    const passed = Number(score) >= 5;
+    let earnedBadge = null;
+
+    if (passed) {
+        user.streaks[subject].essay.current += 1;
+        const currentStreak = user.streaks[subject].essay.current;
+        if (currentStreak > user.streaks[subject].essay.highest) {
+            user.streaks[subject].essay.highest = currentStreak;
+        }
+        const hitMilestone = MILESTONES.find(m => m.count === currentStreak);
+        if (hitMilestone) {
+            const subjName = SUBJECT_MAP[subject] || subject;
+            earnedBadge = {
+                name: `${subjName} Essay ${hitMilestone.level}`,
+                desc: `Outstanding! You've reached a streak of ${currentStreak} passing answers in ${subjName} Essay.`
+            };
+        }
+    } else {
+        user.streaks[subject].essay.current = 0;
+    }
+
+    user.markModified('streaks');
+    await user.save();
+
+    if (earnedBadge) {
+        await awardBadge(userId, earnedBadge.name, earnedBadge.desc);
     }
 });
 

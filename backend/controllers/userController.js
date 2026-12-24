@@ -31,12 +31,27 @@ exports.getMe = async (req, res) => {
         const user = await User.findById(req.userId).select('-password').lean();
         if (!user) return res.status(404).json({ message: 'User not found' });
 
-        // Populate test details (title, subject, grade) and sort by newest first
-        const testResults = await TestResult.find({ student: req.userId })
-            .populate('test', 'title subject grade')
-            .sort({ completedAt: -1 }); 
-            
-        const lessonProgresses = await LessonProgress.find({ user: req.userId });
+        const today = new Date();
+        const dayOfWeek = today.getDay();
+        const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(today);
+        monday.setDate(today.getDate() + diffToMonday);
+        monday.setHours(0, 0, 0, 0);
+
+        // Fetch practice history (light projection), current-week lessons, and date-only projections in parallel
+        const [testResults, weekLessons, lessonDateRows] = await Promise.all([
+            TestResult.find({ student: req.userId })
+                .select('test totalScore maxScore finalPercent timeSpent completedAt')
+                .populate('test', 'title subject grade')
+                .sort({ completedAt: -1 })
+                .lean(),
+            LessonProgress.find({ user: req.userId, lastAccessed: { $gte: monday } })
+                .select('subject timeSpent lastAccessed')
+                .lean(),
+            LessonProgress.find({ user: req.userId })
+                .select('lastAccessed -_id')
+                .lean(),
+        ]);
 
         // Use a Set to store unique dates where the user was active
         const submittedDaysSet = new Set();
@@ -45,53 +60,41 @@ exports.getMe = async (req, res) => {
         testResults.forEach(tr => {
             if (tr.completedAt) submittedDaysSet.add(toISODate(tr.completedAt));
         });
-        
-        lessonProgresses.forEach(lp => {
+        lessonDateRows.forEach(lp => {
             if (lp.lastAccessed) submittedDaysSet.add(toISODate(lp.lastAccessed));
         });
 
-        // Calculate weekly statistics
-        const weekStats = [];
+        // Bucket current-week stats in O(W) instead of looping O(7 * N)
         const displayDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-        const today = new Date();
-        const dayOfWeek = today.getDay(); 
-        const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; 
-        const monday = new Date(today);
-        monday.setDate(today.getDate() + diffToMonday);
-        monday.setHours(0, 0, 0, 0);
+        const weekBuckets = new Map();
+        const weekStats = [];
 
         for (let i = 0; i < 7; i++) {
             const currentDay = new Date(monday);
             currentDay.setDate(monday.getDate() + i);
             const dateStr = toISODate(currentDay);
-
-            let stats = { day: displayDays[i], Mathematics: 0, Physics: 0, Chemistry: 0, English: 0, minutes: 0 };
-
-            // Count the number of Tests completed on this specific day
-            testResults.forEach(tr => {
-                if (tr.completedAt && toISODate(tr.completedAt) === dateStr) {
-                    const subj = mapSubject(tr.test?.subject);
-                    if (stats[subj] !== undefined) {
-                        stats[subj] += 1; 
-                    }
-                    stats.minutes += tr.timeSpent || 0; 
-                }
-            });
-
-            // Count the number of Lessons accessed on this specific day
-            lessonProgresses.forEach(lp => {
-                if (lp.lastAccessed && toISODate(lp.lastAccessed) === dateStr) {
-                    const subj = mapSubject(lp.subject);
-                    if (stats[subj] !== undefined) {
-                        stats[subj] += 1;
-                    }
-                    stats.minutes += lp.timeSpent || 20; 
-                }
-            });
-
+            const stats = { day: displayDays[i], Mathematics: 0, Physics: 0, Chemistry: 0, English: 0, minutes: 0 };
+            weekBuckets.set(dateStr, stats);
             weekStats.push(stats);
         }
+
+        testResults.forEach(tr => {
+            if (!tr.completedAt || new Date(tr.completedAt) < monday) return;
+            const bucket = weekBuckets.get(toISODate(tr.completedAt));
+            if (!bucket) return;
+            const subj = mapSubject(tr.test?.subject);
+            if (bucket[subj] !== undefined) bucket[subj] += 1;
+            bucket.minutes += tr.timeSpent || 0;
+        });
+
+        weekLessons.forEach(lp => {
+            if (!lp.lastAccessed) return;
+            const bucket = weekBuckets.get(toISODate(lp.lastAccessed));
+            if (!bucket) return;
+            const subj = mapSubject(lp.subject);
+            if (bucket[subj] !== undefined) bucket[subj] += 1;
+            bucket.minutes += lp.timeSpent || 20;
+        });
 
         // Format the user's test history array to be consumed by the frontend Profile UI
         const practiceHistory = testResults.map(tr => ({
@@ -226,21 +229,26 @@ exports.updatePreferences = async (req, res) => {
         const user = await User.findById(req.userId);
         if (!user) return res.status(404).json({ message: 'User not found' });
 
-        // Initialize the preferences object if it doesn't exist yet
         if (!user.preferences) user.preferences = {};
-        
-        /** 
-        * Merge ALL settings sent from the Frontend (including theme, isAnonymous, notifications, etc.)
-        * This spread operator approach prevents overwriting unmentioned properties.
-        */
-        user.preferences = { 
-            ...user.preferences, 
-            ...req.body 
-        };
 
+        // Explicitly whitelist preference keys to prevent mass assignment on Mongoose subdocs
+        const body = req.body || {};
+        const boolKeys = ['isAnonymous', 'notifyEmail', 'notifyAIGrading', 'notifyLeaderboard'];
+        for (const key of boolKeys) {
+            if (typeof body[key] === 'boolean') {
+                user.preferences[key] = body[key];
+            }
+        }
+        if (body.theme === 'light' || body.theme === 'dark') {
+            user.preferences.theme = body.theme;
+        }
+        if (typeof body.language === 'string' && body.language.trim()) {
+            user.preferences.language = body.language.trim().slice(0, 10);
+        }
+
+        user.markModified('preferences');
         await user.save();
-        
-        // Return the updated user object (excluding the password) to sync the frontend Context
+
         const updatedUser = await User.findById(req.userId).select('-password');
         res.json(updatedUser);
     } catch (error) {

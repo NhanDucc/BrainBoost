@@ -29,11 +29,10 @@ export const SocketProvider = ({ children }) => {
             // Use environment variable for production, fallback to localhost:8080 for development
             const backendUrl = process.env.REACT_APP_BACKEND_URL; 
             
-            // Initialize the socket connection
+            // Initialize the socket connection (authenticated via HTTP-only access_token cookie)
             const newSocket = io(backendUrl, {
-                query: { userId: currentUserId }, // Pass userId to the backend upon connection
-                withCredentials: true,            // Required for CORS and sending cookies
-                transports: ['websocket', 'polling'] // Prefer WebSocket, fallback to HTTP long-polling
+                withCredentials: true,
+                transports: ['websocket', 'polling']
             });
 
             setSocket(newSocket);

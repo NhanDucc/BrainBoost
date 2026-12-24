@@ -41,7 +41,7 @@ export default function AboutUs() {
                                 <img src="/image/community.png" alt="Build community" />
                             </div>
                             <h3>Build a Learning Community</h3>
-                            <p>Connect students nationwide and create a space for sharing knowledge.</p>
+                            <p>Connect students nationwide to learn and share together.</p>
                         </article>
 
                         <article className="mission-card">
@@ -49,7 +49,7 @@ export default function AboutUs() {
                                 <img src="/image/improve-quality.png" alt="Improve quality" />
                             </div>
                             <h3>Improve Quality</h3>
-                            <p>We constantly update our content and methods to reflect real-world scenarios.</p>
+                            <p>Keep lessons updated with practical, real-world examples.</p>
                         </article>
 
                         <article className="mission-card">
@@ -94,9 +94,10 @@ export default function AboutUs() {
                 {/* overlay banner */}
                 <section className="overlay-hero">
                     <img src="/image/about-us-2.png" alt="Story" className="oh-bg"/>
+                    <div className="oh-overlay" aria-hidden="true"></div>
                     <div className="oh-inner">
-                        <p className="oh-kicker">BrainBoost was created out of our team’s absolute belief in one thing:</p>
-                        <h1>With strong <span className="hl">self-discipline</span> ,<br/> you have everything it takes to prepare for exams and <span className="hl hl-lg">succeed—right</span> from home!</h1>
+                        <p className="oh-kicker">BrainBoost was created out of our team’s belief in one thing:</p>
+                        <h1>With strong <span className="hl">self-discipline</span>,<br/> you have everything it takes to prepare for exams and <span className="hl hl-lg">succeed—right</span> from home.</h1>
                     </div>
                 </section>
 
@@ -136,10 +137,10 @@ export default function AboutUs() {
                         <h2>Become a BrainBoost Student</h2>
                         <p>Join BrainBoost's student community, we’re committed to providing students with the most valuable knowledge.</p>
                         <ul className="check-list">
-                            <li><span className="check-icon">✔</span> 24/7 access to lessons and AI support</li>
-                            <li><span className="check-icon">✔</span> Courses for Grade 1 → Grade 12</li>
-                            <li><span className="check-icon">✔</span> Expert teachers & interactive exercises</li>
-                            <li><span className="check-icon">✔</span> Flexible learning for every student’s pace</li>
+                            <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> 24/7 access to lessons and study Q&amp;A</li>
+                            <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> Courses for Grade 1 to Grade 12</li>
+                            <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> Experienced teachers and structured exercises</li>
+                            <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> Flexible pacing for every student</li>
                         </ul>
                         <button className="cta-btn" onClick={() => navigate('/register')}>Sign Up Now</button>
                     </div>

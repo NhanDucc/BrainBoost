@@ -126,11 +126,16 @@ export default function StudentDashboard({ user }) {
             ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '16px', marginTop: '16px' }}>
                     {recentBadges.map(badge => (
-                        <div key={badge._id} style={{ background: 'linear-gradient(180deg, var(--bg-card) 0%, var(--bg-object) 100%)', border: '1px solid var(--primary)', borderRadius: '12px', padding: '16px', textAlign: 'center', boxShadow: '0 4px 6px rgba(0,0,0,0.05)', cursor: 'pointer' }} onClick={() => navigate("/badges")}>
+                        <button
+                            type="button"
+                            key={badge._id}
+                            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', padding: '16px', textAlign: 'center', cursor: 'pointer', width: '100%' }}
+                            onClick={() => navigate("/badges")}
+                        >
                             <img src={badge.iconUrl} alt={badge.name} style={{ display: 'block', margin: '0 auto 8px auto', width: '60px', height: '60px', objectFit: 'contain' }} />
-                            <h4 style={{ fontSize: '14px', margin: '0 0 4px 0', color: 'var(--text-main)' }}>{badge.name}</h4>
-                            <div style={{ fontSize: '11px', color: 'var(--success)' }}>Earned: {new Date(badge.earnedAt).toLocaleDateString()}</div>
-                        </div>
+                            <h4 style={{ fontSize: '14px', margin: '0 0 4px 0', color: 'var(--text-primary)', fontWeight: 500 }}>{badge.name}</h4>
+                            <div style={{ fontSize: '12px', color: 'var(--success-ink)', fontFamily: 'var(--font-mono)' }}>Earned: {new Date(badge.earnedAt).toLocaleDateString()}</div>
+                        </button>
                     ))}
                 </div>
             )}
@@ -261,7 +266,7 @@ export default function StudentDashboard({ user }) {
                                 <div className="r-title">{item.title}</div>
                                 <div className="r-sub">
                                     {/* Color code the score: Green if >= 50%, Red otherwise */}
-                                    <span className="chip" style={{ color: item.percent >= 50 ? '#15803d' : '#b91c1c' }}>Score: {item.score}/{item.maxScore} ({item.percent}%)</span>
+                                    <span className="chip" style={{ color: item.percent >= 50 ? 'var(--success-ink)' : 'var(--danger-ink)' }}>Score: {item.score}/{item.maxScore} ({item.percent}%)</span>
                                     <span className="chip"><i className="bi bi-clock"></i> {item.timeSpent} mins</span>
                                     <span className="chip"><i className="bi bi-calendar-event"></i> {new Date(item.completedAt).toLocaleDateString()}</span>
                                 </div>

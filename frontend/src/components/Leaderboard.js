@@ -40,16 +40,16 @@ export default function Leaderboard() {
         <div className="leaderboard-page">
             <SiteHeader />
             
-            <div className="lb-container">
+            <main id="main-content" className="lb-container">
                 <div className="lb-header animate-fade">
-                    <button className="ghost-btn" onClick={() => navigate(-1)} style={{ marginBottom: '20px' }}>
-                        <i className="bi bi-arrow-left"></i> Back
+                    <button type="button" className="ghost-btn" onClick={() => navigate(-1)} style={{ marginBottom: '20px' }}>
+                        <i className="bi bi-arrow-left" aria-hidden="true"></i> Back
                     </button>
-                    <h1><i className="bi bi-trophy-fill text-warning"></i> Hall of Fame</h1>
+                    <h1><i className="bi bi-trophy" aria-hidden="true"></i> Leaderboard</h1>
                     {loading ? (
                         <p>Loading ranking data...</p>
                     ) : error ? (
-                        <p style={{ color: 'var(--error)' }}>{error}</p>
+                        <p style={{ color: 'var(--danger-ink)' }}>{error}</p>
                     ) : (
                         <p>Top performers for <strong>{testInfo?.title || "this test"}</strong></p>
                     )}
@@ -59,8 +59,8 @@ export default function Leaderboard() {
                     <div className="lb-card animate-fade" style={{ animationDelay: '0.1s' }}>
                         {leaderboard.length === 0 ? (
                             <div className="lb-empty">
-                                <i className="bi bi-inbox" style={{ fontSize: '40px', opacity: 0.5, display: 'block', marginBottom: '10px' }}></i>
-                                No one has taken this test yet. Be the first to conquer it!
+                                <i className="bi bi-inbox" aria-hidden="true" style={{ fontSize: '36px', display: 'block', marginBottom: '10px' }}></i>
+                                No attempts recorded for this test yet.
                             </div>
                         ) : (
                             <div style={{ overflowX: 'auto' }}>
@@ -70,34 +70,33 @@ export default function Leaderboard() {
                                             <th className="lb-rank">Rank</th>
                                             <th>Student</th>
                                             <th>Score</th>
-                                            <th>Time Spent</th>
+                                            <th>Time spent</th>
                                             <th>Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {leaderboard.map((entry, idx) => {
-                                            // Xử lý logic ẩn danh (Privacy)
                                             const isAnon = entry.isAnonymous;
-                                            const displayName = isAnon ? "Anonymous Student" : entry.user;
+                                            const displayName = isAnon ? "Anonymous student" : entry.user;
                                             const displayAvatar = isAnon ? defaultAvatar : (entry.avatar || defaultAvatar);
                                             const displayDate = new Date(entry.date).toLocaleDateString();
 
                                             return (
                                                 <tr key={idx} className={idx < 3 ? `top-${idx+1}` : ''}>
                                                     <td className="lb-rank">
-                                                        {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
+                                                        <span className="lb-rank-badge">{String(idx + 1).padStart(2, '0')}</span>
                                                     </td>
                                                     <td className="lb-user">
-                                                        <img 
-                                                            src={displayAvatar} 
-                                                            alt="avatar" 
+                                                        <img
+                                                            src={displayAvatar}
+                                                            alt=""
                                                             onError={(e) => { e.target.onerror = null; e.target.src = defaultAvatar; }}
                                                         />
                                                         <span>{displayName}</span>
                                                     </td>
                                                     <td className="lb-score">{entry.score} / {entry.maxScore}</td>
-                                                    <td>{entry.timeSpent} mins</td>
-                                                    <td style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>{displayDate}</td>
+                                                    <td className="tabular-nums">{entry.timeSpent} mins</td>
+                                                    <td className="mono" style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{displayDate}</td>
                                                 </tr>
                                             );
                                         })}
@@ -107,7 +106,7 @@ export default function Leaderboard() {
                         )}
                     </div>
                 )}
-            </div>
+            </main>
 
             <SiteFooter />
         </div>

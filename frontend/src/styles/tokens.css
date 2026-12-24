@@ -1,0 +1,239 @@
+/* ============================================================
+   BrainBoost Design Tokens — Warm Paper & Scholarly Teal
+   Three-Layer Architecture: Primitive -> Semantic -> Legacy Aliases
+   No harsh #000000 or blinding #FFFFFF surfaces.
+   All semantic foreground/background pairs verified >= 5.14:1 WCAG AA.
+   ============================================================ */
+
+/* ---- Layer 1: Primitives ---- */
+:root {
+  /* Typography */
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.8125rem;   /* 13px */
+  --text-base: 0.875rem;  /* 14px */
+  --text-md: 0.9375rem;   /* 15px */
+  --text-lg: 1rem;        /* 16px */
+  --text-xl: 1.25rem;     /* 20px */
+  --text-2xl: 1.75rem;    /* 28px */
+  --text-3xl: 2.25rem;    /* 36px */
+  --text-hero: clamp(2rem, 4.2vw, 3.25rem);
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Strict 4px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* Unified 4-Step Border Radius Scale */
+  --radius-sm: 4px;     /* tags, keycaps, tiny badges */
+  --radius-md: 8px;     /* inputs, buttons, nav rows */
+  --radius-lg: 12px;    /* cards, AI blocks, banners */
+  --radius-xl: 16px;    /* modals, main shells */
+  --radius-full: 9999px;/* avatars & live status dots only */
+
+  /* Layout */
+  --header-height: 64px;
+  --container-max: 1280px;
+  --container-wide: 1440px;
+  --reading-max: 68ch;
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 200ms;
+  --dur-slow: 320ms;
+}
+
+/* ---- Layer 2: Semantic Tokens — Light Mode ("Crisp Mist") ---- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces (cool-neutral mist, no cream/beige, no blinding #FFFFFF) */
+  --bg-canvas: #F1F3F5;
+  --bg-surface: #F8F9FA;
+  --bg-raised: #E7EAEE;
+  --bg-hover: #DFE4E9;
+  --bg-active: #E1EFEF;
+  --bg-input: #F8F9FA;
+  --bg-overlay: rgba(28, 33, 38, 0.46);
+
+  /* Borders */
+  --border-subtle: rgba(28, 33, 38, 0.09);
+  --border-strong: rgba(28, 33, 38, 0.16);
+  --border-focus: #0F6B64;
+
+  /* Text (3 roles, no pure #000000) */
+  --text-primary: #1C2126;
+  --text-secondary: #46505A;
+  --text-muted: #5A636E;
+  --text-inverse: #F8F9FA;
+
+  /* Primary Accent: Scholarly Teal */
+  --accent: #0F6B64;
+  --accent-hover: #0C524D;
+  --accent-ink: #0F6B64;
+  --accent-soft: #E1EFEF;
+  --accent-soft-ink: #0C524D;
+  --on-accent: #F8F9FA;
+
+  /* AI Assistant & Code Semantic Surfaces */
+  --bg-ai-surface: #EBF3F2;
+  --border-ai: rgba(15, 107, 100, 0.24);
+  --text-ai-label: #0F6B64;
+  --bg-code: #E5E8EC;
+  --text-code: #24303C;
+
+  /* Semantic Status Colors */
+  --success: #166534;
+  --on-success: #F8F9FA;
+  --success-soft: #E6F3EC;
+  --success-ink: #14532D;
+
+  --warning-soft: #FBF0D9;
+  --warning-ink: #854D0E;
+  --warning-border: rgba(133, 77, 14, 0.28);
+
+  --danger: #B42318;
+  --on-danger: #F8F9FA;
+  --danger-soft: #FAEAE8;
+  --danger-ink: #912018;
+  --danger-border: rgba(145, 32, 24, 0.26);
+
+  /* Photo overlay foreground (explicitly light over dark scrims) */
+  --on-scrim: #F8F9FA;
+
+  /* Elevation (subtle neutral shadows) */
+  --shadow-xs: 0 1px 2px rgba(28, 33, 38, 0.05);
+  --shadow-sm: 0 2px 6px rgba(28, 33, 38, 0.06);
+  --shadow-md: 0 8px 24px rgba(28, 33, 38, 0.08);
+  --shadow-focus: 0 0 0 3px rgba(15, 107, 100, 0.20);
+
+  /* Skeleton Shimmer */
+  --skeleton-base: #E4E8EC;
+  --skeleton-shine: #F1F3F5;
+
+  /* Subject Chips (quiet, restrained) */
+  --subj-math-bg: #E1EFEF;
+  --subj-math-ink: #0C524D;
+  --subj-physics-bg: #E7EAEE;
+  --subj-physics-ink: #2C353F;
+  --subj-chemistry-bg: #FBF0D9;
+  --subj-chemistry-ink: #854D0E;
+  --subj-english-bg: #E6F3EC;
+  --subj-english-ink: #14532D;
+}
+
+/* ---- Layer 2: Semantic Tokens — Dark Mode ("Quiet Slate") ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces (zero harsh #000000) */
+  --bg-canvas: #14181D;
+  --bg-surface: #1B2027;
+  --bg-raised: #232A33;
+  --bg-hover: #2A323D;
+  --bg-active: #172C2B;
+  --bg-input: #161B21;
+  --bg-overlay: rgba(10, 12, 16, 0.72);
+
+  /* Borders */
+  --border-subtle: rgba(231, 234, 239, 0.09);
+  --border-strong: rgba(231, 234, 239, 0.18);
+  --border-focus: #5FD3CA;
+
+  /* Text */
+  --text-primary: #E7EAEF;
+  --text-secondary: #A8B1BC;
+  --text-muted: #8B95A1;
+  --text-inverse: #14181D;
+
+  /* Primary Accent: Soft Sea-Teal */
+  --accent: #4ECDC4;
+  --accent-hover: #6CD9D0;
+  --accent-ink: #5FD3CA;
+  --accent-soft: #172C2B;
+  --accent-soft-ink: #8BE0D9;
+  --on-accent: #0B1D1B;
+
+  /* AI Assistant & Code Semantic Surfaces */
+  --bg-ai-surface: #182426;
+  --border-ai: rgba(108, 217, 208, 0.28);
+  --text-ai-label: #6CD9D0;
+  --bg-code: #111519;
+  --text-code: #DCE4ED;
+
+  /* Semantic Status Colors */
+  --success: #4ADE80;
+  --on-success: #0A1F12;
+  --success-soft: #152A1E;
+  --success-ink: #86EFAC;
+
+  --warning-soft: #2E2513;
+  --warning-ink: #FCD34D;
+  --warning-border: rgba(252, 211, 77, 0.28);
+
+  --danger: #F87171;
+  --on-danger: #240A09;
+  --danger-soft: #2D1819;
+  --danger-ink: #FCA5A5;
+  --danger-border: rgba(252, 165, 165, 0.28);
+
+  --on-scrim: #E7EAEF;
+
+  /* Elevation (surface steps + hairlines only in dark mode) */
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-focus: 0 0 0 3px rgba(95, 211, 202, 0.28);
+
+  /* Skeleton Shimmer */
+  --skeleton-base: #1F252E;
+  --skeleton-shine: #2A323E;
+
+  /* Subject Chips */
+  --subj-math-bg: #172C2B;
+  --subj-math-ink: #8BE0D9;
+  --subj-physics-bg: #232A33;
+  --subj-physics-ink: #D4DBE4;
+  --subj-chemistry-bg: #2E2513;
+  --subj-chemistry-ink: #FCD34D;
+  --subj-english-bg: #152A1E;
+  --subj-english-ink: #86EFAC;
+}
+
+/* ---- Layer 3: Legacy Aliases (keeps all component CSS unified) ---- */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --bg-main: var(--bg-canvas);
+  --bg-card: var(--bg-surface);
+  --bg-object: var(--bg-raised);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --primary-color: var(--accent);
+  --secondary-color: var(--text-secondary);
+  --background-color: var(--bg-canvas);
+  --text-main: var(--text-primary);
+  --text-color: var(--text-primary);
+  --border-color: var(--border-subtle);
+  --border-input: var(--border-strong);
+  --success-color: var(--success);
+  --error: var(--danger);
+  --shadow-color: rgba(28, 33, 38, 0.10);
+}

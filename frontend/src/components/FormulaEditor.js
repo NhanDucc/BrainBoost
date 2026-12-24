@@ -192,7 +192,7 @@ const FormulaEditor = ({ value, onChange, placeholder = "Type content here..." }
   };
 
   return (
-    <div className="formula-editor-wrapper" style={{ border: '1px solid var(--border-color)', borderRadius: '12px', background: 'var(--bg-card)', overflow: 'hidden' }}>
+    <div className="formula-editor-wrapper" style={{ border: 0, borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)', borderRadius: 0, background: 'transparent', overflow: 'hidden' }}>
       
       {/* TOOLBAR */}
       <div style={{ background: 'var(--bg-input)', padding: '8px 12px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '8px' }}>

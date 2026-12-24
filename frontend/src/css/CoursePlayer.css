@@ -29,7 +29,7 @@
 /* ===== Sidebar lessons ===== */
 .learning-sidebar {
   background: var(--bg-card);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 4px 10px rgba(0,0,0,.05);
   padding: 1.25rem 1rem;
   display: flex;
@@ -56,7 +56,7 @@
 }
 
 .section-block {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -77,7 +77,7 @@
 
 .section-header.active {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .section-index {
@@ -94,7 +94,7 @@
 .lesson-item {
   padding: 0.35rem 0.75rem;
   font-size: 0.82rem;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   background: var(--bg-input);
   color: var(--text-main);
@@ -108,7 +108,7 @@
 /* ===== Main panel ===== */
 .learning-main {
   background: var(--bg-card);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 4px 12px rgba(0,0,0,.05);
   padding: 1.25rem 1.75rem 1.75rem;
   display: flex;
@@ -159,7 +159,7 @@
 .viewer-mode-tab.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--on-accent);
   box-shadow: 0 4px 10px rgba(0,0,0,.15);
 }
 
@@ -174,9 +174,10 @@
   height: calc(100vh - 320px);
   min-height: 420px;
   max-height: 720px;
-  border-radius: 12px;
-  border: 1px dashed var(--border-color);
-  background: var(--bg-object);
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -187,7 +188,7 @@
   height: 100%;
   min-height: 420px;
   max-height: 720px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: none;
   background: var(--bg-object);
   box-sizing: border-box;
@@ -219,17 +220,12 @@
 .ai-slide {
   position: relative;
   flex: 1;
-  padding: 1.2rem 1.5rem 1.4rem;
-  border-radius: 18px;
-  border: 1px solid var(--border-color);
-  background: radial-gradient(
-    circle at top left,
-    var(--bg-object) 0%,
-    var(--bg-card) 55%,
-    var(--bg-input) 100%
-  );
-  box-shadow: 0 12px 30px rgba(0,0,0,.05);
-  overflow: hidden;
+  padding: var(--space-6) var(--space-6) var(--space-8);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: auto;
 }
 
 .ai-slide-header {
@@ -254,7 +250,7 @@
 .ai-slide-title {
   margin: 0;
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primary-hover);
 }
 
@@ -267,10 +263,11 @@
 .ai-slide-list li {
   position: relative;
   padding-left: 1.4rem;
-  margin-bottom: 0.35rem;
+  margin-bottom: var(--space-2);
   font-size: 0.95rem;
-  line-height: 1.4;
+  line-height: 1.55;
   color: var(--text-main);
+  text-wrap: pretty;
 }
 
 .ai-slide-list li::before {
@@ -345,7 +342,7 @@
 
 .learning-page .btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-accent);
   box-shadow: 0 4px 10px rgba(0,0,0,.1);
 }
 
@@ -389,7 +386,7 @@
 /* --- Khối Ghi chú --- */
 .notes-container {
   background: var(--bg-card);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 4px 12px rgba(0,0,0,.05);
   padding: 1rem;
   display: flex;
@@ -424,7 +421,7 @@
 .notes-textarea {
   width: 100%;
   height: 120px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   background: var(--bg-input);
   color: var(--text-main);
@@ -443,7 +440,7 @@
 /* --- Khối AI Chat (Cố định góc phải) --- */
 .ai-chat-panel {
   background: var(--bg-card);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 4px 12px rgba(0,0,0,.05);
   display: flex;
   flex-direction: column;
@@ -479,7 +476,7 @@
   margin-bottom: 0.75rem;
 }
 
-.ai-msg-ai {
+.ai-msg-ai-legacy {
   justify-content: flex-start;
 }
 
@@ -490,12 +487,12 @@
 .ai-msg-bubble {
   max-width: 85%;
   padding: 0.6rem 0.8rem;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   line-height: 1.4;
   font-size: 0.9rem;
 }
 
-.ai-msg-ai .ai-msg-bubble {
+.ai-msg-ai-legacy .ai-msg-bubble {
   background: var(--bg-card);
   color: var(--text-main);
   border: 1px solid var(--border-color);
@@ -504,7 +501,7 @@
 
 .ai-msg-user .ai-msg-bubble {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-accent);
   border-top-right-radius: 4px;
 }
 
@@ -596,10 +593,10 @@
   border-radius: 999px;
   padding: 6px 14px;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -617,9 +614,9 @@
   right: 20px;
   bottom: 20px;
   padding: 12px 18px;
-  border-radius: 12px;
-  color: #fff;
-  font-weight: 700;
+  border-radius: var(--radius-lg);
+  color: var(--on-accent);
+  font-weight: 600;
   font-size: 0.95rem;
   z-index: 9999;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
@@ -647,7 +644,7 @@
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(5px);
+  
   z-index: 10000;
   display: flex;
   align-items: center;
@@ -659,7 +656,7 @@
   background: var(--bg-main);
   width: 90%;
   max-width: 600px;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   padding: 2rem;
   position: relative;
   box-shadow: 0 20px 50px rgba(0,0,0,0.3);
@@ -703,7 +700,7 @@
   width: 100%;
   height: 100%;
   backface-visibility: hidden;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   padding: 2rem;
   display: flex;
   flex-direction: column;
@@ -714,25 +711,25 @@
 }
 
 .fc-front {
-  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
   border: 2px solid var(--border-color);
 }
 
 [data-theme="dark"] .fc-front {
-  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-object) 100%);
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
 }
 
 .fc-back {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
   transform: rotateY(180deg);
 }
 
-.fc-front h4 { color: var(--primary); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
-.fc-front p { font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin: 0; }
+.fc-front h4 { color: var(--primary); font-size: 0.9rem; text-transform: none; letter-spacing: 1px; margin-bottom: 1rem; }
+.fc-front p { font-size: 1.4rem; font-weight: 600; color: var(--text-main); margin: 0; }
 .fc-front .fc-hint { margin-top: auto; font-size: 0.8rem; color: var(--text-secondary); opacity: 0.7; }
 
-.fc-back h4 { color: rgba(255,255,255,0.7); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+.fc-back h4 { color: var(--on-accent); opacity: 0.8; font-size: 0.9rem; text-transform: none; letter-spacing: 0.04em; margin-bottom: 1rem; }
 .fc-back p { font-size: 1.2rem; font-weight: 500; margin: 0; line-height: 1.5; }
 
 .fc-controls {
@@ -744,16 +741,16 @@
 .fc-controls button {
   flex: 1;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: none;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s, transform 0.2s;
 }
 .fc-controls button:disabled { opacity: 0.4; cursor: not-allowed; }
 .fc-btn-prev { background: var(--bg-object); color: var(--text-main); }
-.fc-btn-next { background: var(--primary); color: white; }
+.fc-btn-next { background: var(--primary); color: var(--on-accent); }
 
 /* Loading State */
 .fc-loading-box { padding: 3rem; color: var(--text-main); }
@@ -768,3 +765,25 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Calm scholarly AI Tutor & Flashcard refinement */
+.ai-bubble.ai,
+.chat-msg.ai,
+.ai-msg.ai,
+.ai-message.ai {
+  background: var(--bg-ai-surface);
+  border: 1px solid var(--border-ai);
+  border-left: 2px solid var(--accent);
+  color: var(--text-primary);
+  border-radius: var(--radius-lg);
+}
+
+.ai-bubble.user,
+.chat-msg.user,
+.ai-msg.user,
+.ai-message.user {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: var(--radius-lg);
+}

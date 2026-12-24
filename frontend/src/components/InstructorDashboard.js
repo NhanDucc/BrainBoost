@@ -265,7 +265,7 @@ export default function InstructorDashboard() {
             <div className="search">
               <i className="bi bi-search"></i>
               <input placeholder={`Search ${tab}...`} value={q} onChange={(e) => setQ(e.target.value)} />
-              {q && <button className="clear-btn" onClick={() => setQ("")}>✕</button>}
+              {q && <button type="button" className="clear-btn" aria-label="Clear search" onClick={() => setQ("")}><i className="bi bi-x-lg" aria-hidden="true"></i></button>}
             </div>
                 
             {/* Filter Dropdowns */}
@@ -316,6 +316,7 @@ export default function InstructorDashboard() {
           <div className="empty">No {tab} found. Try adjusting your search or filters.</div>
         ) : (
           <>
+            <h2 className="sr-only">{tab === "tests" ? "Your tests" : "Your courses"}</h2>
             <div className="t-grid">
               {data.map((item) => (
                 <div 
@@ -325,7 +326,7 @@ export default function InstructorDashboard() {
                 >
 
                 {/* Card Thumbnail / Icon Header */}
-                <div className="t-card-thumb" style={{ padding: 0, height: '140px', overflow: 'hidden', borderRadius: '8px' }}>
+                <div className="t-card-thumb" style={{ padding: 0, height: '140px', overflow: 'hidden' }}>
                   <ContentCover 
                     coverUrl={item.coverUrl} 
                     title={item.title} 
@@ -356,7 +357,7 @@ export default function InstructorDashboard() {
 
                   {/* Inline Admin Feedback (Only shown if rejected) */}
                   {item.adminFeedback && item.visibility === 'rejected' && (
-                    <div style={{ fontSize: '12px', color: '#b91c1c', background: '#fee2e2', padding: '8px', borderRadius: '6px', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--danger-ink)', background: 'var(--danger-soft)', padding: '8px', borderRadius: '6px', marginBottom: '12px' }}>
                       <strong>Feedback:</strong> {item.adminFeedback}
                     </div>
                   )}
@@ -429,7 +430,7 @@ export default function InstructorDashboard() {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               {/* Change icon and color based on whether it's a delete or archive action */}
-              <i className={actionModal.action === 'archive' ? "bi bi-archive-fill" : "bi bi-exclamation-triangle-fill"} style={{color: actionModal.action === 'archive' ? '#eab308' : 'var(--error)'}}></i>
+              <i className={actionModal.action === 'archive' ? "bi bi-archive-fill" : "bi bi-exclamation-triangle-fill"} style={{color: actionModal.action === 'archive' ? 'var(--warning-ink)' : 'var(--error)'}}></i>
               <h3>Confirm {actionModal.action === 'archive' ? 'Archiving' : 'Deletion'}</h3>
             </div>
 
@@ -441,7 +442,7 @@ export default function InstructorDashboard() {
               {actionModal.action === 'delete' ? (
                 <p style={{ fontSize: '0.85rem', color: 'var(--error)', marginTop: '12px' }}><i className="bi bi-info-circle-fill"></i> This action cannot be undone.</p>
               ) : (
-                <p style={{ fontSize: '0.85rem', color: '#ca8a04', marginTop: '12px' }}><i className="bi bi-info-circle-fill"></i> This will hide it from students, but preserve existing points and progress.</p>
+                <p style={{ fontSize: '0.85rem', color: 'var(--warning-ink)', marginTop: '12px' }}><i className="bi bi-info-circle-fill"></i> This will hide it from students, but preserve existing points and progress.</p>
               )}
             </div>
 

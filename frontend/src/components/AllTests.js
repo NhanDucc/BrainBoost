@@ -170,8 +170,8 @@ export default function Tests() {
                 res.data.isBookmarked ? newSet.add(testId) : newSet.delete(testId);
                 return newSet;
             });
-        } catch (error) { 
-            alert("Please login to save tests."); 
+        } catch (error) {
+            navigate("/login");
         }
     };
     
@@ -292,7 +292,7 @@ export default function Tests() {
             {/* Display Skeleton instead of basic "Loading..." text */}
             {loading && tests.length === 0 ? (
                 <section className="subject-section">
-                   <h2 className="subject-title skeleton skeleton-title" style={{ width: '150px' }}></h2>
+                   <div aria-hidden="true" className="subject-title skeleton skeleton-title" style={{ width: '150px' }}></div>
                    <div className="tests-grid">{[...Array(8)].map((_, i) => <SkeletonTestCard key={i} />)}</div>
                 </section>
             ) : (!errMsg && (
@@ -400,7 +400,7 @@ export default function Tests() {
                             </div>
                         </div>
                         <div className="tp-stat-box">
-                            <div className="tp-stat-icon" style={{ background: '#fff5f5', color: '#ef4444' }}>
+                            <div className="tp-stat-icon" style={{ background: 'var(--danger-soft)', color: 'var(--danger-ink)' }}>
                                 <i className="bi bi-stopwatch"></i>
                             </div>
                             <div className="tp-stat-info">
@@ -416,9 +416,9 @@ export default function Tests() {
                         <button 
                             className="ghost-btn" 
                             style={{ 
-                                color: bookmarkedIds.has(previewTest.id) ? '#ea580c' : '#64748b', 
-                                borderColor: bookmarkedIds.has(previewTest.id) ? '#fef08a' : '#e2e8f0', 
-                                background: bookmarkedIds.has(previewTest.id) ? '#fefce8' : 'transparent' 
+                                color: bookmarkedIds.has(previewTest.id) ? 'var(--warning-ink)' : 'var(--text-muted)', 
+                                borderColor: bookmarkedIds.has(previewTest.id) ? 'var(--warning-border)' : 'var(--border-strong)', 
+                                background: bookmarkedIds.has(previewTest.id) ? 'var(--warning-soft)' : 'transparent' 
                             }} 
                             onClick={(e) => handleToggleBookmark(previewTest.id, e)}
                         >

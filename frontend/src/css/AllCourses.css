@@ -5,7 +5,7 @@
 
 .courses-hero {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-accent);
   padding: 22px 16px;
   text-align: center;
   box-shadow: 0 6px 16px rgba(0,0,0,.08) inset;
@@ -39,7 +39,7 @@
   display: flex; align-items: center; gap: 8px;
   padding: 10px 14px;
   background: var(--bg-input);
-  border: 1px solid var(--border-input); border-radius: 12px;
+  border: 1px solid var(--border-input); border-radius: var(--radius-lg);
   box-shadow: 0 6px 16px rgba(0,0,0,.04);
   font-size: 18px; color: var(--text-main);
 }
@@ -65,7 +65,7 @@
   align-items: center;
   background: var(--bg-input);
   border: 1px solid var(--border-input);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 0 14px;
   box-shadow: 0 6px 16px rgba(0,0,0,.04);
   transition: border-color 0.2s;
@@ -86,7 +86,7 @@
   background: transparent;
   padding: 12px 0;
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
   outline: none;
   cursor: pointer;
@@ -98,13 +98,13 @@
 }
 
 .tab {
-  font-weight:800; font-size:13px; cursor:pointer;
+  font-weight: 600; font-size:13px; cursor:pointer;
   border-radius:999px; padding:8px 12px;
   border:1px solid var(--border-color); background:var(--bg-object); color:var(--primary-hover);
 }
 
 .tab.active {
-  background:var(--primary); color:#fff; border-color:var(--primary);
+  background:var(--primary); color:var(--on-accent); border-color:var(--primary);
   box-shadow:0 10px 20px rgba(0, 0, 0, .15);
 }
 
@@ -130,7 +130,7 @@
 .course-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 6px 16px rgba(0,0,0,.06);
   overflow: hidden;
   display: flex; 
@@ -166,15 +166,15 @@
 }
 
 .chip-mini {
-  display: inline-block; padding: 3px 8px; border-radius: 999px;
-  font-size: 11px; font-weight: 700; border: 1px solid var(--border-color); 
-  background: var(--bg-object); color: var(--primary-hover);
+  display: inline-block; padding: 3px 8px; border-radius: var(--radius-sm);
+  font-size: var(--text-xs); line-height: 1.35; font-weight: 500; border: 1px solid var(--border-color); 
+  background: var(--bg-object); color: var(--accent-soft-ink);
 }
 
-.chip-math { background: #e0f2fe; color: #2563eb; border-color: #bae6fd; }
-.chip-physics { background: #fef08a; color: #ca8a04; border-color: #fde047; }
-.chip-chemistry { background: #dcfce7; color: #16a34a; border-color: #bbf7d0; }
-.chip-english { background: #f3e8ff; color: #9333ea; border-color: #e9d5ff; }
+.chip-math { background: var(--subj-math-bg); color: var(--subj-math-ink); border-color: var(--border-subtle); }
+.chip-physics { background: var(--subj-physics-bg); color: var(--subj-physics-ink); border-color: var(--border-subtle); }
+.chip-chemistry { background: var(--subj-chemistry-bg); color: var(--subj-chemistry-ink); border-color: var(--border-subtle); }
+.chip-english { background: var(--subj-english-bg); color: var(--subj-english-ink); border-color: var(--border-subtle); }
 
 .chip-grade { 
   background: var(--bg-input); 
@@ -186,8 +186,9 @@
   margin: 0 0 6px;
   font-size: 16px; 
   line-height: 1.35; 
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-main);
+  text-wrap: balance;
 }
 
 .course-card .subtitle {
@@ -229,7 +230,7 @@
 
 .price {
   color: var(--success); 
-  font-weight: 800;
+  font-weight: 600;
   font-size: 16px;
 }
 
@@ -238,8 +239,8 @@
   background: var(--bg-card); 
   color: var(--primary);
   padding: 6px 12px; 
-  border-radius: 8px; 
-  font-weight: 800;
+  border-radius: var(--radius-md); 
+  font-weight: 600;
   cursor: pointer; 
   transition: .2s;
 }
@@ -252,10 +253,10 @@
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
   background-size: 200% 100%;
   animation: skeletonLoading 1.5s infinite;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 @keyframes skeletonLoading {
@@ -267,4 +268,4 @@
 .skeleton-img { height: 100%; width: 100%; border-radius: 0; }
 .skeleton-badge-small { height: 20px; width: 60px; border-radius: 999px; display: inline-block; margin-right: 6px;}
 .skeleton-title { height: 20px; width: 80%; margin-bottom: 12px; }
-.skeleton-btn { height: 36px; width: 80px; border-radius: 10px; display: inline-block; }
+.skeleton-btn { height: 36px; width: 80px; border-radius: var(--radius-md); display: inline-block; }

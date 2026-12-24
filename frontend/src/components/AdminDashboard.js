@@ -402,7 +402,7 @@ export default function AdminDashboard() {
 
                         {/* Toast */}
                         {msg.text && (
-                            <div className="settings-msg" style={{ background: msg.type === 'error' ? 'var(--error)' : 'rgba(16, 185, 129, 0.1)', color: msg.type === 'error' ? '#fff' : 'var(--success)' }}>
+                            <div className="settings-msg" style={{ background: msg.type === 'error' ? 'var(--danger-soft)' : 'var(--success-soft)', color: msg.type === 'error' ? 'var(--danger-ink)' : 'var(--success-ink)', border: `1px solid ${msg.type === 'error' ? 'var(--danger-border)' : 'var(--border-subtle)'}` }}>
                                 {msg.text}
                             </div>
                         )}
@@ -430,7 +430,7 @@ export default function AdminDashboard() {
                 <div className="modal-overlay" onClick={() => setConfirmModal({ ...confirmModal, isOpen: false })}>
                     <div className="modal-content" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <i className={`bi ${confirmModal.isDanger ? 'bi-exclamation-triangle-fill' : 'bi-shield-lock-fill'}`} style={{ color: confirmModal.isDanger ? 'var(--error)' : '#eab308' }}></i>
+                            <i className={`bi ${confirmModal.isDanger ? 'bi-exclamation-triangle-fill' : 'bi-shield-lock-fill'}`} style={{ color: confirmModal.isDanger ? 'var(--error)' : 'var(--warning-ink)' }}></i>
                             <h3 style={{ color: 'var(--text-main)' }}>{confirmModal.title}</h3>
                         </div>
                         <div className="modal-body">
@@ -442,7 +442,7 @@ export default function AdminDashboard() {
                             </button>
                             <button 
                                 className="modal-btn-confirm" 
-                                style={!confirmModal.isDanger ? { background: '#eab308', boxShadow: '0 4px 12px rgba(234, 179, 8, 0.2)' } : {}}
+                                style={!confirmModal.isDanger ? { background: 'var(--warning-soft)', color: 'var(--warning-ink)', border: '1px solid var(--warning-border)' } : {}}
                                 onClick={confirmModal.onConfirm}
                             >
                                 Confirm
@@ -549,7 +549,7 @@ export default function AdminDashboard() {
                             </button>
                             <button 
                                 className="modal-btn-confirm" 
-                                style={{ background: '#eab308', boxShadow: '0 4px 12px rgba(234, 179, 8, 0.2)' }}
+                                style={{ background: 'var(--warning-soft)', color: 'var(--warning-ink)', border: '1px solid var(--warning-border)' }}
                                 onClick={handleSendBroadcast} 
                                 disabled={isBroadcasting}
                             >

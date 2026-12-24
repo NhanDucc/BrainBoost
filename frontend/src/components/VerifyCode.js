@@ -110,14 +110,14 @@ const VerifyCode = () => {
                 <form className="verify-box" onSubmit={handleVerify}>
                     <h2>Verify Code</h2>
                     
-                    <p style={{ textAlign: 'center', color: '#64748b', fontSize: '14px', marginBottom: '20px' }}>
+                    <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px' }}>
                         We've sent a 6-digit code to your email.<br/>
                         <b>{localStorage.getItem('pendingEmail') || ''}</b>
                     </p>
 
                     {/* Feedback Messages */}
                     {error && <p className="error">{error}</p>}
-                    {success && <p className="success" style={{ backgroundColor: '#dcfce3', color: '#166534', padding: '10px', borderRadius: '6px', fontSize: '14px', marginBottom: '20px', border: '1px solid #86efac', textAlign: 'center' }}>{success}</p>}
+                    {success && <p className="success" style={{ backgroundColor: 'var(--success-soft)', color: 'var(--success-ink)', padding: '10px', borderRadius: '6px', fontSize: '14px', marginBottom: '20px', border: '1px solid var(--border-subtle)', textAlign: 'center' }}>{success}</p>}
 
                     <label htmlFor="otp">Enter OTP</label>
                     <input
@@ -138,20 +138,20 @@ const VerifyCode = () => {
                 </form>
 
                 {/* UX Rescue Section: For users who mistyped their email or didn't get the code */}
-                <div className="resend-section" style={{ textAlign: 'center', marginTop: '20px', fontSize: '14px', color: '#64748b' }}>
+                <div className="resend-section" style={{ textAlign: 'center', marginTop: '20px', fontSize: '14px', color: 'var(--text-secondary)' }}>
                     <p style={{ margin: '0 0 8px 0' }}>Didn't receive the code?</p>
                     <div style={{ display: 'flex', justifyContent: 'center', gap: '15px', alignItems: 'center' }}>
                         <button 
                             onClick={handleResend} 
                             disabled={isLoading}
-                            style={{ background: 'none', border: 'none', color: '#3b82f6', fontWeight: '600', cursor: 'pointer', padding: 0 }}
+                            style={{ background: 'none', border: 'none', color: 'var(--accent-ink)', fontWeight: '600', cursor: 'pointer', padding: 0 }}
                         >
                             Resend Code
                         </button>
-                        <span style={{ color: '#cbd5e1' }}>|</span>
+                        <span style={{ color: 'var(--border-strong)' }}>|</span>
                         <Link 
                             to="/register" 
-                            style={{ color: '#3b82f6', fontWeight: '600', textDecoration: 'none' }}
+                            style={{ color: 'var(--accent-ink)', fontWeight: '600', textDecoration: 'none' }}
                         >
                             Use different email
                         </Link>

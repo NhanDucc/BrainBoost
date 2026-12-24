@@ -94,7 +94,7 @@ export default function UpdateProfile() {
   if (loading) return <div className="settings-wrap"><div className="settings-card">Loading...</div></div>;
 
   return (
-    <div style={{ backgroundColor: '#edf2fb', minHeight: '100vh' }}>
+    <div style={{ backgroundColor: 'var(--bg-canvas)', minHeight: '100vh' }}>
       <div className="settings-wrap" style={{ margin: '40px auto' }}>
         <div className="settings-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px' }}>
@@ -141,7 +141,7 @@ export default function UpdateProfile() {
               <textarea name="bio" rows={4} value={form.bio} onChange={handleChange} placeholder="Tell us a bit about your learning goals..." />
             </div>
 
-            <div className="form-row" style={{ marginTop: '20px', borderTop: '1px solid #e2e8f0', paddingTop: '20px' }}>
+            <div className="form-row" style={{ marginTop: '20px', borderTop: '1px solid var(--border-subtle)', paddingTop: '20px' }}>
               <div className="form-group half">
                 <label>Profile Avatar</label>
                 <input type="file" accept="image/*" onChange={(e) => uploadFile('avatar', e.target.files?.[0])} />

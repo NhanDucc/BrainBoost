@@ -20,7 +20,7 @@
     font-size: clamp(32px, 4vw, 42px);
     color: var(--primary);
     margin: 0 0 10px;
-    font-weight: 900;
+    font-weight: 600;
 }
 
 .help-header p {
@@ -33,7 +33,7 @@
 .help-section {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: var(--radius-xl);
     padding: 30px;
     margin-bottom: 24px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.04);
@@ -52,18 +52,27 @@
     color: var(--primary);
 }
 
-/* Accordion FAQ */
+.help-section > p {
+    max-width: var(--reading-max);
+    text-wrap: pretty;
+}
+
+/* Accordion FAQ — flat hairline rows (no nested cards) */
 .faq-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 0;
 }
 
 .faq-item {
-    border: 1px solid var(--border-input);
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--bg-input);
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: transparent;
+}
+
+.faq-item:last-child {
+    border-bottom: 0;
 }
 
 .faq-question {
@@ -71,73 +80,84 @@
     text-align: left;
     background: transparent;
     border: none;
-    padding: 16px 20px;
+    padding: 16px 4px;
     font-size: 16px;
-    font-weight: 700;
-    color: var(--text-main);
+    font-weight: 500;
+    color: var(--text-primary);
     cursor: pointer;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    transition: background 0.2s;
+    transition: color var(--dur-fast) var(--ease);
 }
 
 .faq-question:hover {
-    background: var(--bg-hover);
+    color: var(--accent-ink);
 }
 
 .faq-question.active {
-    color: var(--primary);
+    color: var(--accent-ink);
 }
 
 .faq-answer {
-    padding: 0 20px 20px;
+    padding: 0 4px 20px;
     color: var(--text-secondary);
     line-height: 1.6;
     font-size: 15px;
-    border-top: 1px dashed var(--border-color);
-    margin-top: 4px;
-    padding-top: 16px;
+    max-width: var(--reading-max);
+    text-wrap: pretty;
 }
 
-/* Math Tutorial Box */
+/* Math Tutorial Blocks — flat sections (no side-tab or nested card) */
 .tutorial-box {
-    background: var(--bg-object);
-    border-left: 4px solid var(--primary);
-    padding: 16px 20px;
-    border-radius: 0 8px 8px 0;
-    margin-bottom: 20px;
-    color: var(--text-main);
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+    padding: 16px 0;
+    border-radius: 0;
+    margin-bottom: 0;
+    color: var(--text-primary);
+    max-width: 56ch;
 }
 
 .tutorial-box code {
-    background: var(--bg-card);
+    background: var(--bg-code);
     padding: 2px 6px;
-    border-radius: 4px;
-    border: 1px solid var(--border-color);
-    color: var(--primary-hover);
-    font-weight: bold;
+    border-radius: var(--radius-sm);
+    color: var(--text-code);
+    font-weight: 500;
 }
 
 .practice-area {
-    margin-top: 24px;
-    border: 1px dashed var(--primary);
-    padding: 20px;
-    border-radius: 12px;
-    background: var(--bg-input);
+    margin-top: 12px;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+    padding: 20px 0 0;
+    border-radius: 0;
+    background: transparent;
 }
 
+.practice-area h3,
 .practice-area h4 {
-    margin: 0 0 12px;
-    color: var(--text-main);
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-primary);
 }
 
 .practice-preview {
     margin-top: 16px;
-    padding: 16px;
-    background: var(--bg-card);
-    border-radius: 8px;
-    border: 1px solid var(--border-color);
+    padding: 12px 0 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px dashed var(--border-strong);
+    border-radius: 0;
     min-height: 60px;
-    color: var(--text-main);
+    color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .help-container {
+    padding: var(--space-4);
+  }
 }

@@ -153,7 +153,7 @@ const BadgeCase = () => {
                                 {badge.iconUrl ? (
                                     <img src={badge.iconUrl} alt={badge.name} className="badge-icon" />
                                 ) : (
-                                    <i className="bi bi-award-fill badge-icon" style={{ fontSize: '60px', color: '#fbbf24' }}></i>
+                                    <i className="bi bi-award-fill badge-icon" style={{ fontSize: '60px', color: 'var(--warning-ink)' }}></i>
                                 )}
                             </div>
                             <h3 className="badge-title">{badge.name}</h3>

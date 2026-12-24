@@ -361,7 +361,7 @@ export default function CoursePlayer() {
     let htmlContent = `
       <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333;">
           <h1 style="color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 10px; margin-bottom: 30px; text-align: center;">
-              📖 Study Notes<br><span style="font-size: 1.2rem; color: #64748b;">${course.title}</span>
+              Study Notes<br><span style="font-size: 1.2rem; color: #5F6772;">${course.title}</span>
           </h1>
     `;
 
@@ -692,7 +692,10 @@ export default function CoursePlayer() {
     setIsFcFlipped(false);
     
     try {
+      const lessonKey = currentLesson._id || currentLesson.id || `${activeSec}-${activeLesson}`;
       const payload = {
+        courseId,
+        lessonKey,
         docUrl: lessonUseOriginal && currentLesson.contentUrl ? currentLesson.contentUrl : null,
         aiSlides: lessonUseAiSlides && Array.isArray(currentLesson.aiSlides) ? currentLesson.aiSlides : [],
       };
@@ -1041,9 +1044,9 @@ export default function CoursePlayer() {
                               style={{ 
                                 padding: '6px 12px', 
                                 fontSize: '0.85rem', 
-                                borderColor: '#fca5a5', 
-                                color: '#dc2626', 
-                                backgroundColor: '#fef2f2', 
+                                borderColor: 'var(--danger-border)', 
+                                color: 'var(--danger-ink)', 
+                                backgroundColor: 'var(--danger-soft)', 
                                 fontWeight: '700',
                                 borderRadius: '8px',
                                 display: 'flex',
@@ -1097,8 +1100,8 @@ export default function CoursePlayer() {
                           background: 'rgba(255,255,255,0.85)', zIndex: 10, padding: '1rem', textAlign: 'center', borderRadius: '0 0 12px 12px'
                       }}>
                           <i className="bi bi-lock-fill text-primary" style={{ fontSize: '2rem', marginBottom: '8px' }}></i>
-                          <h4 style={{ margin: '0 0 8px 0', color: '#1e293b' }}>Unlock AI Tutor</h4>
-                          <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '16px' }}>Sign in to ask questions and get instant explanations from BrainBoost AI.</p>
+                          <h4 style={{ margin: '0 0 8px 0', color: 'var(--text-primary)' }}>Sign in for lesson Q&amp;A</h4>
+                          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>Sign in to ask questions and get instant explanations from BrainBoost AI.</p>
                           <button className="btn-primary" style={{ padding: '6px 16px', fontSize: '0.9rem' }} onClick={() => navigate('/login')}>
                               Create Free Account
                           </button>
@@ -1121,7 +1124,7 @@ export default function CoursePlayer() {
       {showFcModal && (
           <div className="flashcard-overlay">
               <div className="flashcard-modal">
-                  <button className="fc-close" onClick={() => setShowFcModal(false)}>✕</button>
+                  <button type="button" className="fc-close" aria-label="Close flashcards" onClick={() => setShowFcModal(false)}><i className="bi bi-x-lg" aria-hidden="true"></i></button>
                   
                   {fcLoading ? (
                       <div className="fc-loading-box">
@@ -1134,7 +1137,19 @@ export default function CoursePlayer() {
                           <h3 style={{marginBottom: '0', color: 'var(--text-main)'}}>Flashcards ({fcIndex + 1} / {flashcards.length})</h3>
                           
                           {/* 3D Scene block to create depth perspective */}
-                          <div className="fc-scene" onClick={() => setIsFcFlipped(!isFcFlipped)}>
+                          <div
+                  className="fc-scene"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={isFcFlipped ? "Flashcard answer shown. Press Enter or Space to show question." : "Flashcard question shown. Press Enter or Space to flip."}
+                  onClick={() => setIsFcFlipped(!isFcFlipped)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setIsFcFlipped(!isFcFlipped);
+                    }
+                  }}
+                >
                               {/* The actual Card that will rotate 180 degrees */}
                               <div className={`fc-card ${isFcFlipped ? 'flipped' : ''}`}>
                                   <div className="fc-front">
@@ -1174,10 +1189,10 @@ export default function CoursePlayer() {
       {/* ===== PDF Preview & Download Modal ===== */}
       {showPdfPreview && (
           <div className="flashcard-overlay">
-              <div className="flashcard-modal" style={{ width: '90%', maxWidth: '800px', height: '85vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', backgroundColor: '#f8fafc' }}>
+              <div className="flashcard-modal" style={{ width: '90%', maxWidth: '800px', height: '85vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', backgroundColor: 'var(--bg-canvas)' }}>
                   
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1rem' }}>
-                      <h3 style={{margin: 0, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px'}}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '1rem', marginBottom: '1rem' }}>
+                      <h3 style={{margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px'}}>
                           <i className="bi bi-file-earmark-pdf-fill text-danger"></i> Notes Preview
                       </h3>
                       <div style={{ display: 'flex', gap: '10px' }}>
@@ -1185,7 +1200,7 @@ export default function CoursePlayer() {
                               className="btn-outline" 
                               onClick={() => setShowPdfPreview(false)}
                               disabled={isDownloadingPdf}
-                              style={{ borderColor: '#cbd5e1', color: '#64748b', background: '#ffffff' }}
+                              style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)', background: 'var(--bg-surface)' }}
                           >
                               Cancel
                           </button>
@@ -1193,7 +1208,7 @@ export default function CoursePlayer() {
                               className="btn-primary" 
                               onClick={handleDownloadPdf}
                               disabled={isDownloadingPdf}
-                              style={{ background: '#ef4444', borderColor: '#ef4444', fontWeight: 'bold' }}
+                              style={{ background: 'var(--danger)', borderColor: 'var(--danger)', color: 'var(--on-danger)', fontWeight: '500' }}
                           >
                               {isDownloadingPdf ? "Processing..." : "Download PDF"}
                           </button>
@@ -1203,7 +1218,7 @@ export default function CoursePlayer() {
                   {/* The rendered HTML preview that html2pdf will capture */}
                   <div 
                       id="pdf-export-content" 
-                      style={{ flex: 1, overflowY: 'auto', textAlign: 'left', padding: '1rem 2rem', color: '#0f172a', background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)' }} 
+                      style={{ flex: 1, overflowY: 'auto', textAlign: 'left', padding: '1rem 2rem', color: 'var(--text-primary)', background: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid var(--border-subtle)', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)' }} 
                       dangerouslySetInnerHTML={{ __html: pdfHtml }}
                   >
                   </div>

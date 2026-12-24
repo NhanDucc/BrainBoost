@@ -515,8 +515,8 @@ export default function TestEditor() {
         ) : (
           <>
             {/* ---- Test Metadata Section ---- */}
-            <section className="card" style={{ opacity: (testVisibility === "published" || isAdminReview) ? 0.6 : 1, pointerEvents: (testVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
-              <h3>Test information</h3>
+            <section className="card" style={{ pointerEvents: (testVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
+              <h2>Test information</h2>
               <div className="form-grid">
                 <label className="form-row">
                   <span>Test title</span>
@@ -556,9 +556,9 @@ export default function TestEditor() {
                       
                       {/* Custom tags manually added by the instructor */}
                       {tags.filter(t => !DIFFICULTY_TAGS.includes(t)).map(t => (
-                        <span key={t} className="chip active" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#e2e8f0', color: '#334155', borderColor: '#cbd5e1' }}>
+                        <span key={t} className="chip active" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }}>
                           {t} 
-                          <i className="bi bi-x-circle-fill" style={{cursor: 'pointer', color: '#94a3b8'}} onClick={() => toggleTag(t)}></i>
+                          <i className="bi bi-x-circle-fill" style={{cursor: 'pointer', color: 'var(--text-muted)'}} onClick={() => toggleTag(t)}></i>
                         </span>
                       ))}
                     </div>
@@ -604,9 +604,9 @@ export default function TestEditor() {
 
             {/* ---- Questions Builder Section ---- */}
             <section className="card">
-              <h3>Questions</h3>
+              <h2>Questions</h2>
 
-              <div className="q-list" style={{ opacity: (testVisibility === "published" || isAdminReview) ? 0.6 : 1, pointerEvents: (testVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
+              <div className="q-list" style={{ pointerEvents: (testVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
                 {questions.map((q, qi) => (
                   <div key={qi} className="q-card">
 
@@ -653,7 +653,7 @@ export default function TestEditor() {
 
               {/* Form Action Buttons - Layout changes based on moderation status & Role */}
               {isAdminReview ? (
-                <div className="published-warning-banner" style={{ background: '#eff6ff', borderColor: '#bfdbfe', color: '#1e3a8a', marginTop: '20px', padding: '16px', borderRadius: '10px', display: 'flex', gap: '12px' }}>
+                <div className="published-warning-banner" style={{ marginTop: '20px' }}>
                   <i className="bi bi-shield-lock-fill" style={{ fontSize: '24px' }}></i>
                   <div>
                     <strong>Admin Preview Mode.</strong><p style={{ margin: 0, marginTop: '4px', fontSize: '14px' }}>This is a read-only view for moderation purposes. You cannot modify the instructor's content.</p>

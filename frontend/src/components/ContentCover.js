@@ -19,11 +19,11 @@ export default function ContentCover({ title, subject, grade, coverUrl, classNam
      */
     const getBackground = (sub) => {
         const s = (sub || "").toLowerCase();
-        if (s.includes("math")) return "linear-gradient(135deg, #A2D2FF, #D0EFFF)";      // Math - Pastel Blue
-        if (s.includes("physic")) return "linear-gradient(135deg, #FFF9C4, #FFF59D)";    // Physics - Pastel Yellow
-        if (s.includes("chemist")) return "linear-gradient(135deg, #C1E1C1, #E2F0D9)";   // Chemistry - Pastel Green
-        if (s.includes("english")) return "linear-gradient(135deg, #FFC4D0, #FFDDE2)";   // English - Pastel Pink
-        return "linear-gradient(135deg, #E2E8F0, #F8FAFC)";                              // Default - Light Gray
+        if (s.includes("math")) return "var(--subj-math-bg)";
+        if (s.includes("physic")) return "var(--subj-physics-bg)";
+        if (s.includes("chemist")) return "var(--subj-chemistry-bg)";
+        if (s.includes("english")) return "var(--subj-english-bg)";
+        return "var(--bg-raised)";
     };
 
     /**
@@ -59,7 +59,7 @@ export default function ContentCover({ title, subject, grade, coverUrl, classNam
             {/* Subtle dotted pattern overlay to add visual texture to the flat gradient */}
             <div style={{
                 position: 'absolute', inset: 0, opacity: 0.1,
-                backgroundImage: 'radial-gradient(circle at 2px 2px, #334155 1px, transparent 0)',
+                backgroundImage: 'none',
                 backgroundSize: '20px 20px',
                 borderRadius: '8px',
             }}></div>
@@ -67,11 +67,11 @@ export default function ContentCover({ title, subject, grade, coverUrl, classNam
             {/* Typography for the Title */}
             <h3 style={{
                 margin: 0,
-                color: '#334155',
-                fontSize: 'clamp(16px, 4vw, 20px)',
-                fontWeight: '900',
-                lineHeight: '1.3',
-                textShadow: '0px 2px 4px rgba(255,255,255,0.6)',
+                color: 'var(--text-primary)',
+                fontSize: 'clamp(16px, 2vw, 19px)',
+                fontWeight: 600,
+                lineHeight: 1.3,
+                textWrap: 'balance',
                 display: '-webkit-box',
                 WebkitLineClamp: 3,
                 WebkitBoxOrient: 'vertical',

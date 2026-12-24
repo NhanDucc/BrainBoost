@@ -45,9 +45,8 @@ export default function AdminOverview() {
             
             // Close and reset the modal
             setReplyModal({ isOpen: false, id: null, userMsg: '' });
-            alert("Reply sent and ticket closed successfully!");
-        } catch (err) { 
-            alert("Failed to send reply. Please try again."); 
+        } catch (err) {
+            console.error("Failed to send reply:", err);
         }
     };
 
@@ -104,7 +103,7 @@ export default function AdminOverview() {
                                 <i className="bi bi-envelope-exclamation-fill text-warning"></i> Unread Support Tickets
                             </div>
                             {/* Badge indicating the number of new/unread tickets */}
-                            <span className="chip" style={{ background: 'var(--error)', color: '#fff' }}>
+                            <span className="chip" style={{ background: 'var(--error)', color: 'var(--on-danger)' }}>
                                 {unreadMsgs.length} New
                             </span>
                         </div>

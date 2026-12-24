@@ -233,7 +233,7 @@ export default function Learning() {
                                             </div>
                                         </div>
                                         <div className="test-actions" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                            <button className="ghost-btn" style={{ color: '#dc2626', borderColor: '#fecaca' }} onClick={() => handleRemoveBookmark(t.id)}>
+                                            <button className="ghost-btn" style={{ color: 'var(--danger-ink)', borderColor: 'var(--danger-border)' }} onClick={() => handleRemoveBookmark(t.id)}>
                                                 <i className="bi bi-bookmark-x"></i> Unsave
                                             </button>
                                             <button className="ghost-btn" onClick={() => navigate(`/tests/public/${t.id}`)}>

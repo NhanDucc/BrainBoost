@@ -215,9 +215,9 @@ export default function AllCourses() {
         <p className="subtitle" title={c.description}>{c.description || "No description available."}</p>
         
         <div className="meta">
-          <span className="meta-item" data-ico="📘">{c.lessons} lessons</span>
-          <span className="meta-dot">•</span>
-          <span className="meta-item" data-ico="⏱️">{c.hours || 0} hours</span>
+          <span className="meta-item"><i className="bi bi-book" aria-hidden="true"></i> {c.lessons} lessons</span>
+          <span className="meta-dot" aria-hidden="true">·</span>
+          <span className="meta-item"><i className="bi bi-clock" aria-hidden="true"></i> {c.hours || 0} hours</span>
         </div>
       </div>
       
@@ -276,7 +276,7 @@ export default function AllCourses() {
       {loading && courses.length === 0 ? (
         <div style={{ maxWidth: '1180px', margin: '0 auto', padding: '0 16px' }}>
             <section className="courses-section">
-              <h2 className="section-title-subject skeleton skeleton-title" style={{ width: '150px' }}></h2>
+              <div aria-hidden="true" className="section-title-subject skeleton skeleton-title" style={{ width: '150px' }}></div>
               <div className="courses-grid">{[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}</div>
             </section>
         </div>

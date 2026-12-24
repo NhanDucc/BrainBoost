@@ -114,14 +114,13 @@ export default function Help() {
             <section className="help-section animate-fade" style={{ animationDelay: '0.2s' }}>
                 <h2><i className="bi bi-calculator"></i> Formula Editor Tutorial</h2>
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
-                    BrainBoost allows you to input complex mathematical formulas using our built-in MathLive editor. 
-                    Here is a quick guide on how to use it effectively.
+                    Write mathematical formulas with the built-in MathLive editor using either the visual toolbar or LaTeX shortcuts.
                 </p>
 
                 <div className="tutorial-box">
                     <strong>Method 1: Using the Visual Toolbar (For Beginners)</strong>
                     <p style={{ marginTop: '8px', marginBottom: '0' }}>
-                        Click the <strong>Insert Formula</strong> button. A math input box will appear. Click inside the box, then click the small menu icon (☰) to open the visual keyboard and template library to select fractions, matrices, or exponents.
+                        Click the <strong>Insert Formula</strong> button. A math input box will appear. Click inside the box, then click the small menu icon (<i className="bi bi-list" aria-hidden="true"></i>) to open the visual keyboard and template library to select fractions, matrices, or exponents.
                     </p>
                 </div>
 
@@ -140,8 +139,8 @@ export default function Help() {
 
                 {/* Interactive Playground for users to test formula rendering */}
                 <div className="practice-area">
-                    <h4><i className="bi bi-controller"></i> Practice Playground</h4>
-                    <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Try typing some text and inserting a formula below to see how it works!</p>
+                    <h3><i className="bi bi-controller" aria-hidden="true"></i> Practice Playground</h3>
+                    <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Type text and insert a formula below to preview how it renders.</p>
                     
                     <FormulaEditor 
                         value={practiceMath} 

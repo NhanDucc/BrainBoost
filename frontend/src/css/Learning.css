@@ -2,7 +2,7 @@
 .learning-container { width: min(1200px, 92vw); margin: 30px auto; flex: 1; }
 
 .learning-header { margin-bottom: 24px; }
-.learning-title { font-size: 28px; font-weight: 900; color: var(--primary-hover); margin: 0 0 8px 0; }
+.learning-title { font-size: 28px; font-weight: 600; color: var(--primary-hover); margin: 0 0 8px 0; }
 .learning-subtitle { color: var(--text-secondary); font-size: 16px; margin: 0; }
 
 .learning-layout {
@@ -19,7 +19,7 @@
 /* Sidebar */
 .learning-sidebar {
   background: var(--bg-card);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   padding: 12px;
   box-shadow: 0 8px 20px rgba(0,0,0, 0.05);
   border: 1px solid var(--border-color);
@@ -31,8 +31,8 @@
 .l-nav-item {
   background: transparent; border: none;
   text-align: left; padding: 14px 16px;
-  border-radius: 10px; font-size: 15px; font-weight: 700;
-  color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+  border-radius: var(--radius-md); font-size: 15px; font-weight: 600;
+  color: var(--text-secondary); cursor: pointer; transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s, transform 0.2s;
   display: flex; align-items: center; gap: 12px;
 }
 .l-nav-item i { font-size: 18px; color: var(--text-secondary); transition: color 0.2s; }
@@ -43,20 +43,20 @@
 
 /* Content Area */
 .learning-content {
-  background: var(--bg-card); border-radius: 16px; padding: 30px;
+  background: var(--bg-card); border-radius: var(--radius-xl); padding: 30px;
   box-shadow: 0 8px 20px rgba(0,0,0, 0.05);
   border: 1px solid var(--border-color); min-height: 500px;
 }
 
-.l-section h2 { font-size: 22px; font-weight: 800; color: var(--text-main); margin: 0 0 6px 0; }
+.l-section h2 { font-size: 22px; font-weight: 600; color: var(--text-main); margin: 0 0 6px 0; }
 .l-section .l-desc { color: var(--text-secondary); margin: 0 0 30px 0; }
 
 .l-empty-state {
-  text-align: center; padding: 60px 20px;
-  background: var(--bg-input); border-radius: 12px; border: 2px dashed var(--border-input);
+  text-align: center; padding: 48px 20px;
+  background: transparent; border: 0; border-radius: 0;
 }
-.l-empty-state i { font-size: 48px; color: var(--border-input); margin-bottom: 16px; display: block; }
-.l-empty-state p { color: var(--text-main); font-weight: 600; font-size: 16px; margin-bottom: 20px; }
+.l-empty-state i { font-size: 40px; color: var(--text-muted); margin-bottom: 12px; display: block; }
+.l-empty-state p { color: var(--text-secondary); font-weight: 500; font-size: 15px; margin: 0 auto 20px; max-width: 48ch; text-wrap: pretty; }
 
 /* ===============================
    MISTAKES NOTEBOOK STYLES
@@ -65,7 +65,7 @@
 
 .mistake-card {
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 20px;
   background: var(--bg-card);
   box-shadow: 0 4px 12px rgba(0,0,0,0.03);
@@ -75,7 +75,7 @@
   display: flex; gap: 12px; align-items: center; margin-bottom: 14px;
   padding-bottom: 12px; border-bottom: 1px dashed var(--border-color);
 }
-.m-test-title { font-weight: 700; color: var(--text-secondary); font-size: 14px; }
+.m-test-title { font-weight: 600; color: var(--text-secondary); font-size: 14px; }
 .m-date { margin-left: auto; color: var(--text-secondary); font-size: 13px; font-weight: 600;}
 
 .m-stem { font-size: 16px; color: var(--text-main); margin-bottom: 16px; }
@@ -84,10 +84,10 @@
 
 .m-choice {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px; border-radius: 8px;
+  padding: 10px 14px; border-radius: var(--radius-md);
   border: 1px solid var(--border-input); background: var(--bg-input);
 }
-.m-choice-idx { font-weight: 800; color: var(--text-secondary); width: 24px; }
+.m-choice-idx { font-weight: 600; color: var(--text-secondary); width: 24px; }
 .m-choice-text { flex: 1; color: var(--text-main); }
 
 /* Trạng thái đáp án */
@@ -102,7 +102,7 @@
 /* Hộp giải thích */
 .m-explanation {
   background: var(--bg-input); border: 1px solid var(--primary);
-  padding: 14px; border-radius: 8px;
+  padding: 14px; border-radius: var(--radius-md);
   color: var(--text-main); font-size: 14.5px;
 }
 .m-explanation strong { display: flex; align-items: center; gap: 6px; color: var(--primary); }
@@ -120,7 +120,7 @@
 
 .saved-path-card {
   border: 2px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0,0,0,0.02);
@@ -134,7 +134,7 @@
   align-items: center;
   border-bottom: 1px solid var(--border-color);
 }
-.sp-goal { font-weight: 800; font-size: 16px; color: var(--text-main); }
+.sp-goal { font-weight: 600; font-size: 16px; color: var(--text-main); }
 .sp-date { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 
 .sp-advice {
@@ -159,7 +159,7 @@
   gap: 16px;
   padding: 16px;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   transition: transform 0.2s;
 }
@@ -174,7 +174,7 @@
   background: var(--bg-object);
   color: var(--primary);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 900; font-size: 18px;
+  font-weight: 600; font-size: 18px;
   flex-shrink: 0;
 }
 
@@ -183,7 +183,7 @@
 .sp-step-content p { margin: 0 0 8px 0; color: var(--text-secondary); font-size: 14px; }
 .sp-chip {
   display: inline-block;
-  padding: 2px 8px; border-radius: 4px;
+  padding: 2px 8px; border-radius: var(--radius-sm);
   background: var(--bg-input); color: var(--text-secondary);
-  font-size: 12px; font-weight: 700;
+  font-size: 12px; font-weight: 600;
 }

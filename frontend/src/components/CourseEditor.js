@@ -337,7 +337,7 @@ export default function CourseEditor() {
   const SkeletonEditor = () => (
     <>
       <section className="card skeleton-card">
-        <h3>Course information</h3>
+        <h2>Course information</h2>
         <div className="form-grid">
           <div className="form-row"><span className="skeleton-text" style={{width:'50px'}}></span><div className="skeleton skeleton-input"></div></div>
           <div className="form-row"><span className="skeleton-text" style={{width:'100px'}}></span><div className="skeleton skeleton-input"></div></div>
@@ -356,7 +356,7 @@ export default function CourseEditor() {
         </div>
       </section>
       <section className="card skeleton-card">
-          <h3>Curriculum</h3>
+          <h2>Curriculum</h2>
           <div className="skeleton skeleton-textarea" style={{height:'80px', marginBottom: '12px'}}></div>
           <div className="sec-card">
               <div className="skeleton skeleton-input" style={{height:'40px', marginBottom:'10px'}}></div>
@@ -375,8 +375,8 @@ export default function CourseEditor() {
         {loading ? ( <SkeletonEditor /> ) : (
           <>
             {/* Metadata Form: Visual opacity is lowered if the course is currently live (Published) */}
-            <section className="card" style={{ opacity: (courseVisibility === "published" || isAdminReview) ? 0.6 : 1, pointerEvents: (courseVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
-              <h3>Course information</h3>
+            <section className="card" style={{ pointerEvents: (courseVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
+              <h2>Course information</h2>
               <div className="form-grid">
                 <label className="form-row"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
                 <label className="form-row"><span>Slug (optional)</span><input placeholder="my-awesome-course" value={slug} onChange={(e) => setSlug(e.target.value)} /></label>
@@ -403,7 +403,7 @@ export default function CourseEditor() {
                     {learn.map((item, idx) => (
                       <div key={idx} style={{ display: 'flex', gap: '8px' }}>
                         <input placeholder={`Goal ${idx + 1}`} value={item} onChange={(e) => { const newLearn = [...learn]; newLearn[idx] = e.target.value; setLearn(newLearn); }} style={{ flex: 1 }} />
-                        <button type="button" className="mini danger" onClick={() => setLearn(learn.filter((_, i) => i !== idx))}>✕</button>
+                        <button type="button" className="mini danger" aria-label="Remove learning objective" onClick={() => setLearn(learn.filter((_, i) => i !== idx))}><i className="bi bi-x-lg" aria-hidden="true"></i></button>
                       </div>
                     ))}
                   </div>
@@ -414,14 +414,14 @@ export default function CourseEditor() {
 
             {/* Curriculum Builder Section */}
             <section className="card">
-              <h3>Curriculum</h3>
+              <h2>Curriculum</h2>
               <div className="upload-hints">
                 <div className="upload-hints-title">Teaching files & AI slides</div>
                 <p className="upload-hints-text">Choose <strong>Lesson</strong> or <strong>Quiz</strong>. Upload a PDF/Word/PPT file and let BrainBoost generate AI slides.</p>
               </div>
 
               {/* Disabled interactions if the course is already published */}
-              <div className="sec-list" style={{ opacity: (courseVisibility === "published" || isAdminReview) ? 0.6 : 1, pointerEvents: (courseVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
+              <div className="sec-list" style={{ pointerEvents: (courseVisibility === "published" || isAdminReview) ? "none" : "auto" }}>
                 {sections.map((sec, si) => (
                   <div key={si} className="sec-card">
                     <div className="sec-head">
@@ -465,7 +465,7 @@ export default function CourseEditor() {
                             </div>
                           </div>
                           
-                          <button className="mini danger" type="button" onClick={() => removeLesson(si, li)}>✕</button>
+                          <button className="mini danger" type="button" aria-label="Remove lesson" onClick={() => removeLesson(si, li)}><i className="bi bi-x-lg" aria-hidden="true"></i></button>
                         </div>
                       ))}
                     </div>
@@ -475,7 +475,7 @@ export default function CourseEditor() {
 
               {/* Bottom Action Area: Changes completely based on Moderation Status & Role */}
               {isAdminReview ? (
-                  <div className="published-warning-banner" style={{ background: '#eff6ff', borderColor: '#bfdbfe', color: '#1e3a8a' }}>
+                  <div className="published-warning-banner" style={{ background: 'var(--bg-ai-surface)', borderColor: 'var(--border-ai)', color: 'var(--text-ai-label)' }}>
                       <i className="bi bi-shield-lock-fill"></i>
                       <div>
                           <strong>Admin Preview Mode.</strong><p>This is a read-only view for moderation purposes. You cannot modify the instructor's content.</p>

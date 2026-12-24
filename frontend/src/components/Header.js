@@ -52,7 +52,7 @@ const SiteHeader = () => {
   const [notifications, setNotifications] = useState([]);
   
   // ---- Global Context & Routing ----
-  const { user, fetchMe, signOut } = useUser();
+  const { user, theme, toggleTheme, fetchMe, signOut } = useUser();
   const socket = useSocket();
   const navigate = useNavigate();
 
@@ -121,17 +121,27 @@ const SiteHeader = () => {
     }
   }, [toast.show]);
 
-  // Handle clicks outside of dropdown menus to close them automatically
+  // Handle Escape key and clicks outside dropdown menus
   useEffect(() => {
     const closeMenus = (e) => {
-      // If the click is outside the user profile menu, close it
       if (!e.target.closest(".user-menu")) setShowMenu(false);
-      // If the click is outside the notification menu, close it
       if (!e.target.closest(".notif-menu")) setShowNotif(false);
     };
-    
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowMenu(false);
+        setShowNotif(false);
+        setShowMobileNav(false);
+        setShowLogoutModal(false);
+      }
+    };
+
     document.addEventListener("click", closeMenus);
-    return () => document.removeEventListener("click", closeMenus);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("click", closeMenus);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   // ==== API & Event Handlers ====
@@ -193,7 +203,12 @@ const SiteHeader = () => {
       
     } catch (error) {
       console.error("Logout Error:", error);
-      alert("Logout failed due to a network or server error. Please try again.");
+      setToast({
+        show: true,
+        title: "Sign out failed",
+        msg: "Could not reach the server. Please try again.",
+        type: "error"
+      });
       setShowLogoutModal(false);
     }
   };
@@ -265,18 +280,29 @@ const SiteHeader = () => {
 
   return (
     <>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       <header className="header">
 
         {/* ==== Left Section: Mobile Menu Button & Logo ==== */}
         <div className="header-left">
-          <button className="mobile-menu-btn" onClick={() => setShowMobileNav(!showMobileNav)}>
-            <i className={`bi ${showMobileNav ? 'bi-x' : 'bi-list'}`}></i>
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label={showMobileNav ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={showMobileNav}
+            aria-controls="primary-navigation"
+            onClick={() => setShowMobileNav(!showMobileNav)}
+          >
+            <i className={`bi ${showMobileNav ? 'bi-x' : 'bi-list'}`} aria-hidden="true"></i>
           </button>
-          <a className="logo" href="/">BrainBoost</a>
+          <a className="logo" href="/">
+            <span className="logo-mark" aria-hidden="true"></span>
+            <span>BrainBoost</span>
+          </a>
         </div>
 
         {/* ==== Center Section: Main Navigation (Responsive Drawer) ==== */}
-        <nav className={`main-nav ${showMobileNav ? 'open' : ''}`}>
+        <nav id="primary-navigation" aria-label="Primary" className={`main-nav ${showMobileNav ? 'open' : ''}`}>
           {user?.role === 'admin' && <a href="/admin">Admin</a>}
           {(user?.role === 'instructor') && <a href="/instructor">Teaching</a>}
           <a href="/courses">Courses</a>
@@ -285,55 +311,72 @@ const SiteHeader = () => {
           <a href="/contact" onClick={goContact}>Contact</a>
         </nav>
 
-        {/* ==== Right Section: Notifications & User Avatar ==== */}
+        {/* ==== Right Section: Theme Toggle, Notifications & User Avatar ==== */}
         <div className="header-right">
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+          >
+            <i className={`bi ${theme === "dark" ? "bi-sun" : "bi-moon"}`} aria-hidden="true"></i>
+          </button>
           {user ? (
             <>
               {/* --- Notification Bell --- */}
               <div className="notif-menu">
-                <div className="notif-icon-btn" onClick={handleToggleNotif}>
-                  <i className="bi bi-bell-fill"></i>
-                  {unreadCount > 0 && <span className="notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
-                </div>
+                <button
+                  type="button"
+                  className="notif-icon-btn"
+                  aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+                  aria-expanded={showNotif}
+                  aria-haspopup="true"
+                  onClick={handleToggleNotif}
+                >
+                  <i className="bi bi-bell" aria-hidden="true"></i>
+                  {unreadCount > 0 && <span className="notif-badge" aria-hidden="true">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+                </button>
 
                 {showNotif && (
-                  <div className="notif-dropdown">
+                  <div className="notif-dropdown" role="dialog" aria-label="Notifications">
                     <div className="notif-header">
                       <h4>Notifications</h4>
                       {unreadCount > 0 && (
-                        <button className="mark-read-btn" onClick={handleMarkAllRead}>
-                          Mark all as read
+                        <button type="button" className="mark-read-btn" onClick={handleMarkAllRead}>
+                          Mark all read
                         </button>
                       )}
                     </div>
-                    
+
                     <div className="notif-body">
                       {notifications.length === 0 ? (
                         <div className="notif-empty">
-                          <i className="bi bi-bell-slash"></i>
-                          <p>No notifications yet.</p>
+                          <i className="bi bi-bell-slash" aria-hidden="true"></i>
+                          <p>No notifications yet</p>
                         </div>
                       ) : (
                         notifications.map(notif => (
-                          <div 
-                            key={notif._id} 
+                          <button
+                            type="button"
+                            key={notif._id}
                             className={`notif-item ${!notif.isRead ? 'unread' : ''}`}
                             onClick={() => handleNotifClick(notif)}
                           >
-                            <div className={`notif-icon-circle type-${notif.type}`}>
-                              {notif.type === 'ai_grading' && <i className="bi bi-stars"></i>}
-                              {notif.type === 'leaderboard' && <i className="bi bi-trophy-fill"></i>}
-                              {notif.type === 'system' && <i className="bi bi-info-circle-fill"></i>}
+                            <div className={`notif-icon-circle type-${notif.type}`} aria-hidden="true">
+                              {notif.type === 'ai_grading' && <i className="bi bi-pencil-square"></i>}
+                              {notif.type === 'leaderboard' && <i className="bi bi-trophy"></i>}
+                              {notif.type === 'system' && <i className="bi bi-info-circle"></i>}
                               {notif.type === 'content' && <i className="bi bi-journal-check"></i>}
-                              {!['ai_grading', 'leaderboard', 'system', 'content'].includes(notif.type) && <i className="bi bi-bell-fill"></i>}
+                              {!['ai_grading', 'leaderboard', 'system', 'content'].includes(notif.type) && <i className="bi bi-bell"></i>}
                             </div>
                             <div className="notif-content">
                               <div className="notif-title">{notif.title}</div>
                               <div className="notif-message">{notif.message}</div>
                               <div className="notif-time">{formatTimeAgo(notif.createdAt)}</div>
                             </div>
-                            {!notif.isRead && <div className="notif-unread-dot"></div>}
-                          </div>
+                            {!notif.isRead && <span className="notif-unread-dot" aria-label="Unread"></span>}
+                          </button>
                         ))
                       )}
                     </div>
@@ -343,113 +386,126 @@ const SiteHeader = () => {
 
               {/* --- User Profile Menu --- */}
               <div className="user-menu">
-                <img
-                  src={avatarSrc}
-                  alt="User Avatar"
-                  className="avatar"
+                <button
+                  type="button"
+                  className="avatar-btn"
+                  aria-label="Open account menu"
+                  aria-expanded={showMenu}
+                  aria-haspopup="menu"
                   onClick={handleToggleMenu}
-                />
+                >
+                  <img
+                    src={avatarSrc}
+                    alt={`${displayName} avatar`}
+                    className="avatar"
+                  />
+                </button>
                 {showMenu && (
-                  <div className="dropdown-menu">
-                    <img src={avatarSrc} alt="User Avatar" className="dropdown-avatar" />
-                    <div className="dropdown-name">{displayName}</div>
+                  <div className="dropdown-menu" role="menu">
+                    <div className="dropdown-profile-head">
+                      <img src={avatarSrc} alt="" className="dropdown-avatar" aria-hidden="true" />
+                      <div className="dropdown-name">{displayName}</div>
+                    </div>
 
-                    <div className="menu-item" onClick={() => navigate("/profile")}>
-                      <div className="menu-left">
-                        <i className="bi bi-person-circle menu-icon"></i>
+                    <button type="button" role="menuitem" className="menu-item" onClick={() => { setShowMenu(false); navigate("/profile"); }}>
+                      <span className="menu-left">
+                        <i className="bi bi-person menu-icon" aria-hidden="true"></i>
                         <span>My Profile</span>
-                      </div>
-                      <span className="arrow">›</span>
-                    </div>
+                      </span>
+                      <i className="bi bi-chevron-right arrow" aria-hidden="true"></i>
+                    </button>
 
-                    <div className="menu-item" onClick={() => navigate("/learning")}>
-                      <div className="menu-left">
-                        <i className="bi bi-journals menu-icon"></i>
+                    <button type="button" role="menuitem" className="menu-item" onClick={() => { setShowMenu(false); navigate("/learning"); }}>
+                      <span className="menu-left">
+                        <i className="bi bi-journals menu-icon" aria-hidden="true"></i>
                         <span>Learning</span>
-                      </div>
-                      <span className="arrow">›</span>
-                    </div>
+                      </span>
+                      <i className="bi bi-chevron-right arrow" aria-hidden="true"></i>
+                    </button>
 
-                    <div className="menu-item" onClick={() => navigate("/settings")}>
-                      <div className="menu-left">
-                        <i className="bi bi-gear-fill menu-icon"></i>
+                    <button type="button" role="menuitem" className="menu-item" onClick={() => { setShowMenu(false); navigate("/settings"); }}>
+                      <span className="menu-left">
+                        <i className="bi bi-gear menu-icon" aria-hidden="true"></i>
                         <span>Settings</span>
-                      </div>
-                      <span className="arrow">›</span>
-                    </div>
+                      </span>
+                      <i className="bi bi-chevron-right arrow" aria-hidden="true"></i>
+                    </button>
 
-                    <div className="menu-item" onClick={() => navigate("/help")}>
-                      <div className="menu-left">
-                        <i className="bi bi-question-circle-fill menu-icon"></i>
+                    <button type="button" role="menuitem" className="menu-item" onClick={() => { setShowMenu(false); navigate("/help"); }}>
+                      <span className="menu-left">
+                        <i className="bi bi-question-circle menu-icon" aria-hidden="true"></i>
                         <span>Help</span>
-                      </div>
-                      <span className="arrow">›</span>
-                    </div>
+                      </span>
+                      <i className="bi bi-chevron-right arrow" aria-hidden="true"></i>
+                    </button>
 
-                    <div className="menu-item" onClick={handleLogoutClick}>
-                      <div className="menu-left">
-                        <i className="bi bi-box-arrow-right menu-icon"></i>
-                        <button className="logout-link">Logout</button>
-                      </div>
-                    </div>
+                    <button type="button" role="menuitem" className="menu-item menu-item--danger" onClick={handleLogoutClick}>
+                      <span className="menu-left">
+                        <i className="bi bi-box-arrow-right menu-icon" aria-hidden="true"></i>
+                        <span>Logout</span>
+                      </span>
+                    </button>
                   </div>
                 )}
               </div>
             </>
           ) : (
-            <a href="/login" className="account-link">Login</a>
+            <a href="/login" className="account-link">Log in</a>
           )}
         </div>
       </header>
 
       {/* ==== Mobile Navigation Backdrop Overlay ==== */}
-      {/* Darkens the background when the mobile menu drawer is open */}
       {showMobileNav && (
-        <div className="mobile-nav-backdrop" onClick={() => setShowMobileNav(false)}></div>
+        <button
+          type="button"
+          className="mobile-nav-backdrop"
+          aria-label="Close navigation menu"
+          onClick={() => setShowMobileNav(false)}
+        />
       )}
 
-      {/* ==== Logout  Confirmation Modal ==== */}
+      {/* ==== Logout Confirmation Modal ==== */}
       {showLogoutModal && (
-          <div className="logout-modal-backdrop" onClick={() => setShowLogoutModal(false)}>
-            <div className="logout-modal-card" onClick={(e) => e.stopPropagation()}>
-              <div className="lm-icon">
-                <i className="bi bi-box-arrow-right"></i>
-              </div>
-              <h3 className="lm-title">Sign Out</h3>
-              <p className="lm-desc">
-                Are you sure you want to sign out of BrainBoost?
-              </p>
-              <div className="lm-actions">
-                <button className="lm-btn-cancel" onClick={() => setShowLogoutModal(false)}>Cancel</button>
-                <button className="lm-btn-danger" onClick={confirmLogout}>Yes, Sign Out</button>
-              </div>
+        <div
+          className="logout-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-modal-title"
+          onClick={() => setShowLogoutModal(false)}
+        >
+          <div className="logout-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="lm-icon" aria-hidden="true">
+              <i className="bi bi-box-arrow-right"></i>
+            </div>
+            <h3 id="logout-modal-title" className="lm-title">Sign out</h3>
+            <p className="lm-desc">
+              Are you sure you want to sign out of BrainBoost?
+            </p>
+            <div className="lm-actions">
+              <button type="button" className="lm-btn-cancel" onClick={() => setShowLogoutModal(false)}>Cancel</button>
+              <button type="button" className="lm-btn-danger" onClick={confirmLogout}>Sign out</button>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
       {/* ==== CORNER TOAST NOTIFICATION ==== */}
       {toast.show && (
-          <div className={`toast ${toast.type}`} style={{
-              position: 'fixed', right: '20px', bottom: '20px',
-              backgroundColor: 'var(--bg-card)',
-              color: 'var(--text-main)',
-              padding: '16px 20px',
-              borderRadius: '8px',
-              boxShadow: '0 10px 25px var(--shadow-color)',
-              zIndex: 9999,
-              borderLeft: '4px solid var(--primary)',
-              display: 'flex', flexDirection: 'column', gap: '6px',
-              minWidth: '280px', maxWidth: '350px',
-              cursor: 'pointer'
-          }} onClick={() => setToast({...toast, show: false})}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold', fontSize: '15px' }}>
-                  <i className="bi bi-bell-fill" style={{ color: 'var(--primary)' }}></i>
-                  {toast.title}
-              </div>
-              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
-                  {toast.msg}
-              </div>
-          </div>
+        <div className="bb-toast-region" role="status" aria-live="polite">
+          <button
+            type="button"
+            className={`bb-toast bb-toast--${toast.type === 'error' ? 'error' : 'info'}`}
+            onClick={() => setToast({ ...toast, show: false })}
+            style={{ textAlign: 'left', cursor: 'pointer' }}
+          >
+            <i className={`bi ${toast.type === 'error' ? 'bi-exclamation-circle' : 'bi-bell'}`} aria-hidden="true"></i>
+            <span>
+              <strong style={{ display: 'block', fontWeight: 500 }}>{toast.title}</strong>
+              <span style={{ fontSize: '13px', opacity: 0.9 }}>{toast.msg}</span>
+            </span>
+          </button>
+        </div>
       )}
     </>
   );

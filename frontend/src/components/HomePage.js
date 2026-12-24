@@ -177,7 +177,7 @@ const HomePage = () => {
           const res = await api.post('/courses/learning-path', { goal });
           setPathResult(res.data);
       } catch (err) {
-          alert("Sorry, AI is busy right now. Please try again.");
+          setPathResult({ advice: "Could not generate a learning path right now. Please try again.", path: [] });
       } finally {
           setLoadingPath(false);
       }
@@ -198,12 +198,10 @@ const HomePage = () => {
           });
           setPathSaved(true);
       } catch (error) {
-          // If the backend returns 401 Unauthorized, prompt the user to log in
           if (error.response && error.response.status === 401) {
-              alert("Please login to save this learning path.");
               navigate('/login');
           } else {
-              alert("Failed to save path. Please try again.");
+              console.error("Failed to save learning path:", error);
           }
       } finally {
           setIsSavingPath(false);
@@ -218,31 +216,35 @@ const HomePage = () => {
       <SiteHeader />
 
       {/* ====  Hero Section ==== */}
+      <main id="main-content">
       <section className="hero">
-        <h1>BrainBoost - Boost Your Brainpower And Learning Efficiency</h1>
+        <h1>Structured lessons and practice for Math, Physics, Chemistry, and English</h1>
         <p>
-          BrainBoost offers smart, AI-powered lessons in Math, English, Physics and Chemistry, helping students learn faster and smarter every day.
+          Read curated course materials, take timed exams with rubric feedback, and ask contextual questions inside every lesson.
         </p>
       </section>
 
       {/* --- AI Learning Path Section --- */}
       <section className="lp-section">
           <h2 className="lp-title">Not sure where to start?</h2>
-          <p className="lp-sub">Tell our AI Advisor your goals (e.g., "I want to master Grade 10 Math"), and we'll build a path for you.</p>
+          <p className="lp-sub">Describe your goal (for example, "Master Grade 10 Math") to get an ordered course sequence.</p>
           
           <div className="lp-input-box">
-              <textarea 
-                  rows="3" 
-                  placeholder="Ex: I am weak at Chemistry and want to prepare for the upcoming mid-term exam..." 
+              <label htmlFor="learning-goal-input" className="sr-only">Learning goal</label>
+              <textarea
+                  id="learning-goal-input"
+                  rows="3"
+                  placeholder="Describe what you want to learn or prepare for"
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
               />
-              <button 
-                  className="lp-btn" 
+              <button
+                  type="button"
+                  className="lp-btn"
                   onClick={handleGeneratePath}
                   disabled={loadingPath}
               >
-                  {loadingPath ? "Generating Path..." : "Get My Learning Path"}
+                  {loadingPath ? "Generating path..." : "Get learning path"}
               </button>
           </div>
 
@@ -250,25 +252,26 @@ const HomePage = () => {
           {pathResult && (
             <div className="lp-result">
               <div className="lp-advice">
-                <i className="bi bi-chat-quote-fill" style={{marginRight:'10px'}}></i>
+                <i className="bi bi-chat-quote" aria-hidden="true" style={{marginRight:'10px'}}></i>
                 {pathResult.advice}
               </div>
 
               <div className="path-list">
                 {pathResult.path.map((item, index) => (
                   <div key={item.id} className="path-item">
-                    <div className="path-step">{index + 1}</div>
+                    <div className="path-step mono">{String(index + 1).padStart(2, '0')}</div>
                       <div className="path-content">
                         <h4>{item.title}</h4>
-                        <p className="path-reason">💡 AI Suggestion: {item.reason}</p>
-                        <div style={{fontSize:'14px', color:'#888', marginBottom:'8px'}}>
-                          {item.subject} • Grade {item.grade}
+                        <p className="path-reason"><i className="bi bi-lightbulb" aria-hidden="true"></i> Reason: {item.reason}</p>
+                        <div className="path-meta" style={{fontSize:'13px', color:'var(--text-muted)', marginBottom:'8px'}}>
+                          {item.subject} · Grade {item.grade}
                         </div>
-                        <button 
-                          className="path-go-btn" 
+                        <button
+                          type="button"
+                          className="path-go-btn"
                           onClick={() => navigate(`/courses/${item.id}`)}
                         >
-                          Start Learning →
+                          Open course <i className="bi bi-arrow-right" aria-hidden="true"></i>
                         </button>
                     </div>
                   </div>
@@ -276,14 +279,15 @@ const HomePage = () => {
               </div>
 
               {/* Save Path Button */}
-              <div style={{ textAlign: 'center', marginTop: '30px' }}>
-                <button 
-                  className="view-course-button" 
-                  style={{ background: pathSaved ? '#16a34a' : '', boxShadow: pathSaved ? 'none' : '' }}
+              <div style={{ textAlign: 'center', marginTop: '24px' }}>
+                <button
+                  type="button"
+                  className="view-course-button"
+                  style={{ background: pathSaved ? 'var(--success)' : '', color: pathSaved ? 'var(--on-success)' : '', boxShadow: 'none' }}
                   onClick={handleSavePath}
                   disabled={isSavingPath || pathSaved}
                 >
-                  {isSavingPath ? "Saving..." : pathSaved ? "Saved to My Learning Space" : "Save This Path"}
+                  {isSavingPath ? "Saving..." : pathSaved ? "Saved to Learning" : "Save learning path"}
                 </button>
               </div>
             </div>
@@ -292,9 +296,9 @@ const HomePage = () => {
 
       {/* ==== Dynamic Featured Courses Section ==== */}
       <section className="featured">
-        <h2 className="section-title">Featured Courses</h2>
+        <h2 className="section-title">Featured courses</h2>
         <p className="section-sub">
-          Choose your favorite subject and start your journey of knowledge with BrainBoost.
+          Choose a subject to browse published courses.
         </p>
 
         {/* Dynamic rendering of course categories based on API data */}
@@ -305,7 +309,7 @@ const HomePage = () => {
         
         {/* If completely empty across all subjects, show a fallback message */}
         {!loadingCourses && Object.values(featuredCourses).every(arr => arr.length === 0) && (
-            <p style={{textAlign: 'center', color: 'var(--text-secondary)'}}>More courses coming soon!</p>
+            <p style={{textAlign: 'center', color: 'var(--text-secondary)'}}>More courses coming soon.</p>
         )}
       </section>
 
@@ -313,20 +317,20 @@ const HomePage = () => {
       <section className="skills-section">
         <div className="skills-container">
           <div className="skills-image">
-            <img src="/image/skill-gain.png" alt="Skills Visual" />
+            <img src="/image/skill-gain.png" alt="Illustration of skills gained through structured study" />
           </div>
           <div className="skills-content">
-            <h2>Skills Students Gain from BrainBoost Courses</h2>
+            <h2>Skills students build with BrainBoost</h2>
             <p>
-              With high-quality lessons, diverse exercises, and 24/7 support from the AI Tutor, BrainBoost helps students develop valuable skills for learning and life.
+              Structured lessons, timed practice, and contextual Q&A help students build steady study habits across core subjects.
             </p>
             <ul className="skill-list">
-              <li><span className="check-icon">✔</span> Build a solid knowledge foundation in Math, English, Physics, and Chemistry.</li>
-              <li><span className="check-icon">✔</span> Improve problem-solving skills through practice and real-life scenarios.</li>
-              <li><span className="check-icon">✔</span> Develop critical thinking and analytical skills, enabling deeper understanding.</li>
-              <li><span className="check-icon">✔</span> Foster active and confident learning habits with AI-powered personalized paths.</li>
+              <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> Build a solid foundation in Math, English, Physics, and Chemistry.</li>
+              <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> Strengthen problem-solving through graded practice and real scenarios.</li>
+              <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> Develop analytical thinking with clear explanations and mistake logs.</li>
+              <li><i className="bi bi-check2 check-icon" aria-hidden="true"></i> Keep consistent study habits with personalized course sequences.</li>
             </ul>
-            <button type="button" className="view-course-button" onClick={() => navigate('/courses')} >View Course</button>
+            <button type="button" className="view-course-button" onClick={() => navigate('/courses')} >Browse courses</button>
           </div>
         </div>
       </section>
@@ -390,7 +394,7 @@ const HomePage = () => {
               <div className="why-card-body">
                 <h3>Strong Preparation for the Future</h3>
                 <p>
-                  From elementary to high school, BrainBoost gives students a solid foundation for advanced learning, exams, and future studies. Each course equips learners with confidence and habits that support them throughout their educational journey.
+                  From elementary to high school, BrainBoost builds a solid foundation for exams and future study. Each course develops steady habits and confidence across every grade.
                 </p>
               </div>
             </article>
@@ -401,49 +405,62 @@ const HomePage = () => {
 
       {/* ==== Testimonials Section ==== */}
       <section className="testimonials-section" id="testimonials">
-        <h2 className="t-title">Student Testimonials</h2>
+        <h2 className="t-title">Student testimonials</h2>
 
         <div className="t-grid">
           <article className="t-card">
             <div className="t-header">
               <div className="t-avatar"><img src={defaultAvatar} alt="Nguyen Minh Anh" /></div>
-              <div className="t-meta"><h4>Nguyen Minh Anh</h4><p className="t-sub">- Grade 11, Hanoi -</p></div>
+              <div className="t-meta"><h3>Nguyen Minh Anh</h3><p className="t-sub">Grade 11 · Hanoi</p></div>
             </div>
             <p className="t-text">
-              BrainBoost makes studying Math and Physics so much easier! The AI Tutor explains every step clearly, and the practice exercises are really helpful. I feel more confident every time I go to class.
+              BrainBoost makes studying Math and Physics much easier. The lesson tutor explains each step clearly, and the practice sets help me prepare before class.
             </p>
-            <div className="t-stars" aria-label="5 out of 5">
-              <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+            <div className="t-stars" aria-label="Rated 5 out of 5">
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
             </div>
           </article>
 
           <article className="t-card">
             <div className="t-header">
               <div className="t-avatar"><img src={defaultAvatar} alt="Le Thanh Binh" /></div>
-              <div className="t-meta"><h4>Le Thanh Binh</h4><p className="t-sub">- Grade 12, Da Nang -</p></div>
+              <div className="t-meta"><h3>Le Thanh Binh</h3><p className="t-sub">Grade 12 · Da Nang</p></div>
             </div>
             <p className="t-text">
-              English used to be my weakest subject, but thanks to BrainBoost, I can now write essays and understand reading passages much better. The lessons are fun, and the AI chat helps me whenever I get stuck.
+              English used to be my weakest subject. Reviewing reading passages with contextual explanations helped me improve both comprehension and essays.
             </p>
-            <div className="t-stars" aria-label="5 out of 5">
-              <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+            <div className="t-stars" aria-label="Rated 5 out of 5">
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
             </div>
           </article>
 
           <article className="t-card">
             <div className="t-header">
               <div className="t-avatar"><img src={defaultAvatar} alt="Tran Quynh Chi" /></div>
-              <div className="t-meta"><h4>Tran Quynh Chi</h4><p className="t-sub">- Grade 7, Ho Chi Minh City -</p></div>
+              <div className="t-meta"><h3>Tran Quynh Chi</h3><p className="t-sub">Grade 7 · Ho Chi Minh City</p></div>
             </div>
             <p className="t-text">
-              I love how BrainBoost combines learning and fun. Chemistry experiments are explained so clearly, and I finally understand how everything connects. It’s like having a private tutor at home!
+              Chemistry concepts are explained in small steps, so I can finally connect formulas to the reactions we study in class.
             </p>
-            <div className="t-stars" aria-label="5 out of 5">
-              <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+            <div className="t-stars" aria-label="Rated 5 out of 5">
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
             </div>
           </article>
         </div>
       </section>
+      </main>
 
       {/* ==== Footer ==== */}
       <SiteFooter />

@@ -1,85 +1,59 @@
-.App {
-  text-align: center;
-}
+/* Global application layout & shared utilities.
+   Theme variables live in src/styles/tokens.css. */
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
-.App-header {
-  background-color: #282c34;
+#root {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Shared inline alert/banner states */
+.bb-inline-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  line-height: 1.45;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+
+.bb-inline-notice--info {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+  border-color: rgba(29, 78, 216, 0.2);
+}
+
+.bb-inline-notice--error {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  border-color: rgba(185, 28, 28, 0.25);
+}
+
+.bb-inline-notice--success {
+  background: var(--success-soft);
+  color: var(--success-ink);
+  border-color: rgba(21, 128, 61, 0.25);
+}
+
+/* Shared keyboard cap */
+.bb-kbd {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
-}
-
-.App-link {
-  color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* ==== Global Theme Variables ==== */
-
-:root {
-  --primary-color: #007bff;
-  --secondary-color: #152e4d;
-  --background-color: #f8f9fa;
-  --border-color: #ced4da; 
-  --text-color: #212529;
-  --shadow-color: rgba(0, 0, 0, 0.1);
-}
-
-/* Light Mode */
-:root, [data-theme="light"] {
-  --bg-main: #EDF2FB;
-  --bg-card: #FFFFFF;
-  --bg-object: #D9E5FD;
-  --primary: #0051FF;
-  --primary-hover: #0A2D88;
-  --text-main: #1A1A1A;
-  --text-secondary: #6C757D;
-  --border-color: #e7ecf8;
-  --border-input: #cbd5e1;
-  --bg-input: #f8fafc;
-  --success: #51CF66;
-  --error: #FA5252;
-  --bg-hover: #f8fafc; 
-  --bg-active: #eef2ff;
-}
-
-/* Dark Mode */
-[data-theme="dark"] {
-  --bg-main: #0B1121;
-  --bg-card: #151E32;
-  --bg-object: #1E293B;
-  --primary: #3374FF;
-  --primary-hover: #5C93FF;
-  --text-main: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --border-color: #1E293B;
-  --border-input: #334155;
-  --bg-input: #0F172A;
-  --success: #4ADE80;
-  --error: #F87171;
-  --bg-hover: #1E293B; 
-  --bg-active: #172b4d;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
 }

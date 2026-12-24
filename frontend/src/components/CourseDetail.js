@@ -329,7 +329,7 @@ export default function CourseDetail() {
             <div className="course-detail-page">
                 <SiteHeader />
                 <div className="course-detail course-container">
-                    <p style={{ color: "#FA5252" }}>Error: {error}</p>
+                    <p style={{ color: "var(--danger-ink)" }}>Error: {error}</p>
                     <button className="ghost-btn" onClick={() => navigate("/courses")}>
                         ← Back to Courses
                     </button>
@@ -364,7 +364,7 @@ export default function CourseDetail() {
 
                         {/* ---- "What you'll learn" Goals Section ---- */}
                         <div className="learn-block">
-                            <h3>What you’ll learn</h3>
+                            <h2>What you’ll learn</h2>
                             <div className="learn-grid">
                                 {/* Use provided goals or fallback to default placeholder goals */}
                                 {(course.learn && course.learn.length > 0 ? course.learn : [
@@ -374,7 +374,7 @@ export default function CourseDetail() {
                                     "Better intuition for problem solving",
                                 ]).map((t, i) => (
                                     <div className="learn-item" key={i}>
-                                        <span className="tick">✓</span>
+                                        <i className="bi bi-check2 tick" aria-hidden="true"></i>
                                         <span>{t}</span>
                                     </div>
                                 ))}
@@ -384,7 +384,7 @@ export default function CourseDetail() {
                         {/* ---- Curriculum Accordion Section ---- */}
                         <div className="curriculum-block">
                             <div className="curriculum-head">
-                                <h3>Course content</h3>
+                                <h2>Course content</h2>
                                 <div className="cur-stats">
                                     {totals.sections} sections •{" "}
                                     {totals.lessons} lessons •{" "}
@@ -422,7 +422,7 @@ export default function CourseDetail() {
                                                             <i
                                                                 className={`bi ${l.type === "quiz" ? "bi-question-circle-fill" : "bi-play-circle-fill"}`}
                                                                 aria-hidden="true"
-                                                                style={{ color: l.type === 'quiz' ? '#ff7a00' : 'var(--primary)', fontSize: '18px' }}
+                                                                style={{ color: l.type === 'quiz' ? 'var(--warning-ink)' : 'var(--accent-ink)', fontSize: '18px' }}
                                                             />
                                                             <span className="acc-lesson">{l.title}</span>
                                                             <span className="acc-duration" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
@@ -468,7 +468,7 @@ export default function CourseDetail() {
                                 onClick={handleEnrollClick}
                                 disabled={enrollLoading}
                                 style={{ 
-                                    background: isEnrolled ? '#10b981' : 'var(--primary)',
+                                    background: isEnrolled ? 'var(--success)' : 'var(--accent)', color: isEnrolled ? 'var(--on-success)' : 'var(--on-accent)',
                                     opacity: (enrollLoading || checkingEnrollment) ? 0.7 : 1
                                 }}
                             >
@@ -514,7 +514,7 @@ export default function CourseDetail() {
             {toast && (
                 <div style={{
                     position: 'fixed', right: '16px', bottom: '16px', padding: '10px 14px', borderRadius: '10px',
-                    color: '#fff', fontWeight: '800', zIndex: 9999, boxShadow: '0 10px 24px rgba(0,0,0,.2)',
+                    color: 'var(--on-accent)', fontWeight: '600', zIndex: 9999, boxShadow: '0 10px 24px rgba(0,0,0,.2)',
                     background: toast.type === 'success' ? 'var(--success)' : 'var(--error)'
                 }}>
                     {toast.msg}

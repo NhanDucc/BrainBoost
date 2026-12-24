@@ -24,8 +24,8 @@ const SiteFooter = () => {
             <li>
               <span className="f-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" stroke="#1A1A1A" strokeWidth="1.6"/>
-                  <circle cx="12" cy="10" r="2.8" stroke="#1A1A1A" strokeWidth="1.6"/>
+                  <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" stroke="currentColor" strokeWidth="1.6"/>
+                  <circle cx="12" cy="10" r="2.8" stroke="currentColor" strokeWidth="1.6"/>
                 </svg>
               </span>
               <span>Da Nang City</span>
@@ -34,8 +34,8 @@ const SiteFooter = () => {
             <li>
               <span className="f-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <path d="M3 6h18v12H3z" stroke="#1A1A1A" strokeWidth="1.6"/>
-                  <path d="M3 7l9 6 9-6" stroke="#1A1A1A" strokeWidth="1.6"/>
+                  <path d="M3 6h18v12H3z" stroke="currentColor" strokeWidth="1.6"/>
+                  <path d="M3 7l9 6 9-6" stroke="currentColor" strokeWidth="1.6"/>
                 </svg>
               </span>
               <a href="mailto:brainboost.work@gmail.com">brainboost.work@gmail.com</a>

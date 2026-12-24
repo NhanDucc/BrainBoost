@@ -145,7 +145,8 @@ export default function Settings() {
      */
     const handleConfirmDelete = () => {
         setShowDeleteModal(false);
-        alert("Feature coming soon: Contact admin to delete your account.");
+        clearAlerts();
+        setError("Account deletion is not available in self-service yet. Please contact an administrator.");
         // Future implementation: await api.delete('/users/me')
     };
 

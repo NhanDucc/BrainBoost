@@ -273,7 +273,10 @@ export default function TestPlayer() {
                 window.dispatchEvent(new Event("new_notification")); // Trigger navbar bell icon
             }
         } catch (err) {
-            alert("AI Grading failed. Please try again.");
+            setEssayGrades(prev => ({
+                ...prev,
+                [idx]: { score: null, feedback: "Could not grade this response right now. Please try again.", suggestion: "" }
+            }));
             console.error(err);
         } finally {
             setGradingLoading(prev => ({ ...prev, [idx]: false }));
@@ -285,89 +288,68 @@ export default function TestPlayer() {
      * @param {Boolean} auto - True if submitted automatically due to timeout.
      */
     const handleSubmit = async (auto = false) => {
-        // Step 1: Grade all questions locally before sending to server
-        const items = flatQuestions.map((q, i) => {
-            const chosen = answers[q.id];
-            
-            // Essays are not auto-graded here
-            if (q.type === "essay") {
-                return { idx: i + 1, type: q.type, stem: q.stem, modelAnswer: q.modelAnswer, essayAnswer: typeof chosen === "string" ? chosen : "", isCorrect: null };
-            }
-            
-            let isCorrect = false;
-            let correct = null;
-            
-            // Short Answer requires exact string matching (case-insensitive)
-            if (q.type === "short_answer") {
-                correct = q.answer; 
-                const studentText = (typeof chosen === "string" ? chosen : "").trim().toLowerCase();
-                const correctText = (correct || "").trim().toLowerCase();
-                isCorrect = studentText.length > 0 && studentText === correctText;
-            } else {
-                // MCQ and Boolean rely on index matching
-                correct = typeof q.answer === "number" ? q.answer : null;
-                isCorrect = correct != null && chosen === correct;
-            }
-            return { idx: i + 1, type: q.type, stem: q.stem, choices: q.choices, chosen: chosen !== undefined ? chosen : null, correct, isCorrect };
-        });
-
-        // Step 2: Calculate statistics
-        const gradableItems = items.filter((it) => ["mcq", "boolean", "short_answer"].includes(it.type));
-        const correctCount = gradableItems.filter((x) => x.isCorrect).length;
-        const gradableTotal = gradableItems.length;
-        const attemptedCount = Object.keys(answers).filter((qid) => {
-            const q = flatQuestions.find((x) => x.id === qid);
-            if (!q) return false;
-            if (q.type === "essay" || q.type === "short_answer") {
-                return (answers[qid] || "").trim().length > 0;
-            }
-            return typeof answers[qid] === "number";
-        }).length;
-        const incorrectCount = gradableItems.filter((x) => x.chosen != null && x.isCorrect === false).length;
-        const unansweredCount = total - attemptedCount;
-        const percent = gradableTotal ? Math.round((correctCount / gradableTotal) * 100) : 0;
-
-        // Step 3: Stop timer and clear browser cache
+        // Stop timer and clear browser cache
         clearInterval(timerRef.current);
         localStorage.removeItem(LS_KEY);
 
-        // Step 4: Calculate actual time spent
+        // Calculate actual time spent
         const elapsedSeconds = Math.floor((Date.now() - startTimeRef.current) / 1000);
         const limitSeconds = minutes ? minutes * 60 : Infinity;
-        const actualSeconds = Math.min(elapsedSeconds, limitSeconds);  
+        const actualSeconds = Math.min(elapsedSeconds, limitSeconds);
         const timeSpentMinutes = Math.ceil(actualSeconds / 60);
 
-        // Display results on screen immediately
-        setResult({ correctCount, incorrectCount, unansweredCount, attemptedCount, total, gradableTotal, percent, auto, items });
+        // Answer keys are never sent to the browser — require sign-in for server-side grading
+        if (!user) {
+            navigate('/login', { state: { from: { pathname: `/tests/${id}` } } });
+            return;
+        }
 
-        // Step 5: Save to Database
-        if (user) {
-            try {
-                const payload = {
-                    testId: id,
-                    resultSummary: { correctCount, gradableTotal, percent },
-                    timeSpent: timeSpentMinutes,
-                    answers: items.map(it => ({ 
-                        questionId: `q${it.idx}`, 
-                        type: it.type, 
-                        studentAnswer: it.type === 'essay' ? it.essayAnswer : it.chosen,
-                        isCorrect: it.isCorrect
-                    }))
+        const payload = {
+            testId: id,
+            timeSpent: timeSpentMinutes,
+            answers: flatQuestions.map((q, i) => {
+                const chosen = answers[q.id];
+                return {
+                    questionId: `q${i + 1}`,
+                    type: q.type,
+                    studentAnswer: q.type === 'essay' || q.type === 'short_answer'
+                        ? (typeof chosen === "string" ? chosen : "")
+                        : (typeof chosen === "number" ? chosen : null),
                 };
+            })
+        };
 
-                const res = await api.post("/tests/submit", payload);
-                if (res.data && res.data._id) {
-                    setSubmissionId(res.data._id); 
-                    localStorage.removeItem(LS_KEY);
-                    navigate(`/results/${res.data._id}`); 
-                }
-
-                // Fetch updated leaderboard
-                const lbRes = await api.get(`/tests/public/${id}/leaderboard`);
-                setLeaderboard(lbRes.data);
-            } catch (err) {
-                console.error("Failed to save result to DB or fetch leaderboard", err);
+        try {
+            const res = await api.post("/tests/submit", payload);
+            if (res.data && res.data._id) {
+                setSubmissionId(res.data._id);
+                localStorage.removeItem(LS_KEY);
+                navigate(`/results/${res.data._id}`);
             }
+
+            const lbRes = await api.get(`/tests/public/${id}/leaderboard`);
+            setLeaderboard(lbRes.data);
+        } catch (err) {
+            console.error("Failed to save result to DB or fetch leaderboard", err);
+            const attemptedCount = Object.keys(answers).filter((qid) => {
+                const q = flatQuestions.find((x) => x.id === qid);
+                if (!q) return false;
+                if (q.type === "essay" || q.type === "short_answer") {
+                    return (answers[qid] || "").trim().length > 0;
+                }
+                return typeof answers[qid] === "number";
+            }).length;
+            setResult({
+                correctCount: 0,
+                incorrectCount: 0,
+                unansweredCount: total - attemptedCount,
+                attemptedCount,
+                total,
+                gradableTotal: 0,
+                percent: 0,
+                auto,
+                items: [],
+            });
         }
         try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {}
     };
@@ -488,7 +470,7 @@ export default function TestPlayer() {
                                         return (
                                             <tr key={idx} className={idx < 3 ? `top-${idx+1}` : ''}>
                                                 <td className="lb-rank">
-                                                    {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
+                                                    {String(idx + 1).padStart(2, '0')}
                                                 </td>
                                                 <td className="lb-user">
                                                     <img src={displayAvatar} alt="avatar" onError={(e) => { e.target.onerror = null; e.target.src = defaultAvatar; }} />
